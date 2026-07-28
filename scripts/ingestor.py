@@ -182,6 +182,69 @@ def run_ingestion(start_year=2018, end_year=None, force_refresh=False):
         'up_to_date': False
     }
 
+def get_upcoming_grid_from_ergast(year, round_num, target_event):
+    """
+    Fallback method to fetch starting grid from Jolpi Ergast API mirror
+    when FastF1 fails (e.g. due to Cloudflare IP blocks on GHA runners).
+    """
+    import urllib.request
+    import json
+    
+    url = f"https://api.jolpi.ca/ergast/f1/{year}/{round_num}/qualifying.json"
+    req = urllib.request.Request(url, headers={"User-Agent": "F1CAST-Pipeline/1.0"})
+    
+    try:
+        with urllib.request.urlopen(req) as response:
+            data = json.loads(response.read().decode('utf-8'))
+            
+        races = data.get('MRData', {}).get('RaceTable', {}).get('Races', [])
+        if not races:
+            print(f"[INGESTOR FALLBACK] No Qualifying results found on Jolpi Ergast API for {year} R{round_num}.")
+            return None
+            
+        race_data = races[0]
+        q_results = race_data.get('QualifyingResults', [])
+        if not q_results:
+            print(f"[INGESTOR FALLBACK] Qualifying results empty on Jolpi Ergast API for {year} R{round_num}.")
+            return None
+            
+        session_data = []
+        is_sprint = 1 if 'Sprint' in str(target_event.get('EventFormat', '')) else 0
+        
+        for res in q_results:
+            driver_code = res.get('Driver', {}).get('code')
+            if not driver_code:
+                driver_code = res.get('Driver', {}).get('driverId', '')[:3].upper()
+                
+            constructor_name = res.get('Constructor', {}).get('name', '')
+            pos = int(res.get('position', 20))
+            
+            session_data.append({
+                'Season': year,
+                'Round': round_num,
+                'Circuit': target_event['Location'],
+                'EventName': target_event.get('EventName', ''),
+                'Driver': driver_code,
+                'Team': constructor_name,
+                'GridPosition': pos,
+                'FinishPos': pos,
+                'Status': 'Finished',
+                'LapsCompleted': 0,
+                'TrackTemp': 25.0,
+                'Rain': 0,
+                'IsSprint': is_sprint
+            })
+            
+        if session_data:
+            df = pd.DataFrame(session_data)
+            print(f"[INGESTOR FALLBACK] Successfully fetched {len(df)} starting grid positions from Jolpi Ergast API mirror.")
+            return df
+            
+    except Exception as e:
+        print(f"[INGESTOR FALLBACK ERROR] Failed to fetch from Jolpi Ergast API mirror: {e}")
+        
+    return None
+
 def get_upcoming_race_grid(year=None, round_num=None):
     """
     Fetches starting grid data for an upcoming race round (from Qualifying).
@@ -269,7 +332,12 @@ def get_upcoming_race_grid(year=None, round_num=None):
             })
 
     except Exception as err:
-        print(f"[INGESTOR ERROR] Failed to fetch starting grid for {year} R{round_num}: {err}")
+        print(f"[INGESTOR WARNING] FastF1 failed to fetch starting grid: {err}")
+        print("[INGESTOR] Attempting fallback to Jolpi Ergast API mirror...")
+        fallback_df = get_upcoming_grid_from_ergast(year, round_num, target_event)
+        if fallback_df is not None:
+            return fallback_df
+        print(f"[INGESTOR ERROR] Both FastF1 and Jolpi Ergast API fallback failed for {year} R{round_num}.")
         return None
 
     if session_data:

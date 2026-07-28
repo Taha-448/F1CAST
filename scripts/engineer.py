@@ -72,7 +72,11 @@ def build_features(raw_path='data/raw/pro_f1_raw.parquet', output_path='data/eng
 
     # Fill any other potential NaNs (e.g. GridPosition) and safety check
     df['GridPosition'] = df['GridPosition'].fillna(20)
-    df.fillna(0, inplace=True)
+    for col in df.columns:
+        if df[col].dtype == 'object' or not pd.api.types.is_numeric_dtype(df[col]):
+            df[col] = df[col].fillna("")
+        else:
+            df[col] = df[col].fillna(0)
     
     engineered_dir = os.path.dirname(output_path)
     if engineered_dir:
