@@ -11,11 +11,11 @@
       "DNF_Risk": 0.02646023966372013
     },
     {
-      "Predicted_Rank": 6.0,
+      "Predicted_Rank": 5.0,
       "Driver": "VER",
       "Team": "Red Bull Racing",
       "GridPosition": 4.0,
-      "DNF_Risk": 0.04393025487661362
+      "DNF_Risk": 0.04393024370074272
     },
     {
       "Predicted_Rank": 8.0,
@@ -32,18 +32,18 @@
       "DNF_Risk": 0.10385318100452423
     },
     {
-      "Predicted_Rank": 5.0,
+      "Predicted_Rank": 4.0,
       "Driver": "HAM",
       "Team": "Ferrari",
       "GridPosition": 5.0,
       "DNF_Risk": 0.06030069291591644
     },
     {
-      "Predicted_Rank": 4.0,
+      "Predicted_Rank": 6.0,
       "Driver": "HAD",
       "Team": "Red Bull Racing",
       "GridPosition": 8.0,
-      "DNF_Risk": 0.13538724184036255
+      "DNF_Risk": 0.13538727164268494
     },
     {
       "Predicted_Rank": 7.0,
@@ -53,14 +53,14 @@
       "DNF_Risk": 0.03711977228522301
     },
     {
-      "Predicted_Rank": 10.0,
+      "Predicted_Rank": 11.0,
       "Driver": "LAW",
       "Team": "Racing Bulls",
       "GridPosition": 11.0,
       "DNF_Risk": 0.19871489703655243
     },
     {
-      "Predicted_Rank": 11.0,
+      "Predicted_Rank": 10.0,
       "Driver": "HUL",
       "Team": "Audi",
       "GridPosition": 10.0,
@@ -71,42 +71,42 @@
       "Driver": "LIN",
       "Team": "Racing Bulls",
       "GridPosition": 9.0,
-      "DNF_Risk": 0.26425471901893616
+      "DNF_Risk": 0.26425468921661377
     },
     {
-      "Predicted_Rank": 14.0,
+      "Predicted_Rank": 12.0,
       "Driver": "BOR",
       "Team": "Audi",
       "GridPosition": 14.0,
-      "DNF_Risk": 0.1416998654603958
+      "DNF_Risk": 0.1416998952627182
     },
     {
-      "Predicted_Rank": 13.0,
+      "Predicted_Rank": 14.0,
       "Driver": "GAS",
       "Team": "Alpine",
       "GridPosition": 12.0,
-      "DNF_Risk": 0.13813722133636475
+      "DNF_Risk": 0.13813725113868713
     },
     {
-      "Predicted_Rank": 17.0,
+      "Predicted_Rank": 19.0,
       "Driver": "STR",
       "Team": "Aston Martin",
       "GridPosition": 20.0,
       "DNF_Risk": 0.31040868163108826
     },
     {
-      "Predicted_Rank": 20.0,
+      "Predicted_Rank": 18.0,
       "Driver": "ALO",
       "Team": "Aston Martin",
       "GridPosition": 16.0,
       "DNF_Risk": 0.032058339565992355
     },
     {
-      "Predicted_Rank": 12.0,
+      "Predicted_Rank": 13.0,
       "Driver": "COL",
       "Team": "Alpine",
       "GridPosition": 13.0,
-      "DNF_Risk": 0.25996479392051697
+      "DNF_Risk": 0.25996482372283936
     },
     {
       "Predicted_Rank": 15.0,
@@ -130,7 +130,7 @@
       "DNF_Risk": 0.0746881440281868
     },
     {
-      "Predicted_Rank": 19.0,
+      "Predicted_Rank": 17.0,
       "Driver": "BEA",
       "Team": "Haas F1 Team",
       "GridPosition": 17.0,
@@ -151,7 +151,7 @@
       "DNF_Risk": 0.5316888689994812
     },
     {
-      "Predicted_Rank": 18.0,
+      "Predicted_Rank": 20.0,
       "Driver": "BOT",
       "Team": "Cadillac",
       "GridPosition": 21.0,

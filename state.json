@@ -1,9 +1,10 @@
 {
   "last_processed_season": 2026,
-  "last_processed_round": 10,
+  "last_processed_round": 11,
   "predictions_sent": {},
   "comparisons_sent": {
-    "2026_R10": true
+    "2026_R10": true,
+    "2026_R11": true
   },
-  "last_updated": "2026-07-23T09:55:18.695319"
+  "last_updated": "2026-07-28T05:23:24.797651"
 }
