@@ -4,7 +4,11 @@
 
 Double-click **F1CAST** on the Windows desktop or run **F1CAST.cmd** in this folder. The launcher starts a local server on [127.0.0.1:8561](http://127.0.0.1:8561/f1cast/) and opens the default browser. Reopening it uses the same server. Closing the tab leaves the server available. In VS Code with the Python Debugger extension, select **F1CAST dashboard** and press F5.
 
-Select a season and a named Grand Prix. Each race change automatically fits new models on earlier results. **Predict race** repeats the fit. Use the sidebar to switch between seven views.
+Select a season, Grand Prix and ranking model. Changing any selection reruns the prediction using earlier races. **XGBoost Delta** is the dashboard default. It predicts finish minus grid, adds the change to each starting position and sorts the field.
+
+Choose direct or Delta versions of XGBoost, Random Forest or Ridge, either ranker, Starting Grid or Original XGBoost. Race Analysis follows your selection. Displayed retirement probabilities use the original XGBoost classifier. Season Analysis uses saved Original XGBoost replays. Expanded models use settings selected from complete validation years before the chosen season or the first preset if none are available. The two-stage ranker has no historical risk input during the first two seasons.
+
+**Predict race** repeats the fit. Use the sidebar to switch between seven views.
 
 - **Race Predictor** shows podium picks, predicted order and DNF risk.
 - **Race Analysis** compares the forecast with actual results after fitting. Inspect the scatter plot, signed errors, sortable classification and driver movement. Positive errors mean a worse finish than predicted.
@@ -55,7 +59,7 @@ The [race calendar](study/races.csv) starts in 2014. You can select every race a
 | 2026 R4 Miami | 2026 R3 Japan | 255 |
 | 2026 R23 Abu Dhabi | 2026 R22 Qatar | 274 |
 
-Each request fits a fresh XGBoost regressor and DNF classifier. The selector reads outcomes strictly before the requested season and round, checks that the entire earlier calendar is present, and fits preprocessing on the eligible training rows only. Recent form uses up to five prior starts. All earlier races contribute training examples. Choosing an earlier race discards any later training history. The selected field includes all listed entrants, even those subsequently marked as non-starters. The starting grid and Q1 gap come from the published archive. Grid slots of zero or missing are placed at the back. Pre-race location and weather are available for the target. The model never uses its final classification, status, laps, pit stops or updated standings. It ranks only the selected field.
+The command line and Tk selector retain the original XGBoost regressor and DNF classifier. The selector reads outcomes strictly before the requested season and round, checks that the entire earlier calendar is present, and fits preprocessing on the eligible training rows only. Recent form uses up to five prior starts. All earlier races contribute training examples. Choosing an earlier race discards any later training history. The selected field includes all listed entrants, even those subsequently marked as non-starters. The starting grid and Q1 gap come from the published archive. Grid slots of zero or missing are placed at the back. Pre-race location and weather are available for the target. The model never uses its final classification, status, laps, pit stops or updated standings. It ranks only the selected field.
 
 These are historical replays using archived entries, grids and weather observations. The study below remains a separate fixed-split comparison. Its performance numbers do not measure the refitted selector. The 2026 extension in [season2026.parquet](study/season2026.parquet) uses Jolpica race data and Open-Meteo weather, supplemented with FastF1 history where available. Run `python study/season.py` after fetching the archive per the [source guide](study/SOURCES.md) to regenerate it. All selector data is included for offline use.
 

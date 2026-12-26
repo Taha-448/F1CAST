@@ -2,7 +2,7 @@
 import pandas as pd
 import numpy as np
 from streamlit.testing.v1 import AppTest
-from predict import DATA, INDEX
+from predict import DATA, INDEX, RANKINGS, ORIGINAL
 
 app = AppTest.from_file("dashboard.py", default_timeout=90)
 def check():
@@ -18,6 +18,25 @@ check()
 assert app.session_state["selection"] == (2026,4)
 assert len(app.sidebar.radio[0].options)==7
 assert len(app.dataframe)==1 and len(app.get("plotly_chart"))==1
+assert app.selectbox[2].value == "XGBoost Delta"
+risks = app.session_state["run_data"][1].set_index("driver").dnf_probability.sort_index()
+orders = set()
+for model in RANKINGS:
+    app.selectbox[2].set_value(model)
+    check()
+    summary, rows, _ = app.session_state["run_data"]
+    assert summary["model"] == model and summary["training_races"] == 255, (model,summary)
+    print(model,flush=True)
+    assert sorted(rows.predicted_rank) == list(range(1,23))
+    orders.add(tuple(rows.sort_values("predicted_rank").driver))
+    pd.testing.assert_series_equal(risks, rows.set_index("driver").dnf_probability.sort_index())
+    if model == "Starting Grid":
+        assert rows.sort_values("predicted_rank").grid.is_monotonic_increasing
+assert len(orders) > 2
+page("Race Analysis")
+assert app.selectbox[2].value == ORIGINAL
+page("Race Predictor")
+assert app.selectbox[2].value == ORIGINAL
 season = pd.read_csv(DATA/"replay.csv")
 assert list(zip(season.year,season["round"]))==INDEX.index[1:].tolist()
 assert season.training_races.tolist()==list(range(1,len(INDEX)))

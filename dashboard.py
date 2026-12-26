@@ -3,7 +3,7 @@ import pandas as pd
 import streamlit as st
 import charts
 import lab_views
-from predict import INDEX, DATA, predict, save
+from predict import INDEX, DATA, predict, save, RANKINGS
 from replay import score
 
 st.set_page_config(page_title="F1CAST | Dashboard",layout="wide",initial_sidebar_state="expanded")
@@ -89,28 +89,36 @@ def display(rows, actual=False):
                        "Error":st.column_config.NumberColumn(format="%+d")})
 
 
-one,two,three = st.columns([1,3,1.15],vertical_alignment="bottom")
+if page == "Season Analysis":
+    one = st.columns([1,3])[0]
+else:
+    one,two,choice,three = st.columns([1,2.6,2,1.3],vertical_alignment="bottom")
 years = sorted(INDEX.index.get_level_values(0).unique().tolist(),reverse=True)
 year = one.selectbox("Season",years,index=years.index(st.session_state.get("selection",(2026,4))[0]))
-options = {r:f"{INDEX.loc[(y,r),'name']}  ·  Round {r:02d}" for y,r in INDEX.index[1:] if y==year}
-rnd = two.selectbox("Grand Prix",list(options),format_func=options.get,
-                    index=list(options).index(st.session_state.selection[1]) if "selection" in st.session_state and st.session_state.selection[0]==year else (3 if year==2026 else 0),key=f"race-{year}")
-request = three.button("Predict race",type="primary",width="stretch")
-key = year,rnd
-if request or st.session_state.get("selection") != key:
-    with st.spinner(f"Training on {INDEX.index.get_loc(key)} earlier races…"):
-        summary, prediction = predict(year,rnd)
-        save(summary,prediction)
-        # Do not read target outcomes until both predictions have been made.
-        rows, report = score(year,rnd,prediction)
-        st.session_state.run_data = summary, rows, report
-        st.session_state.selection = key
+if page != "Season Analysis":
+    options = {r:f"{INDEX.loc[(y,r),'name']}  ·  Round {r:02d}" for y,r in INDEX.index[1:] if y==year}
+    rnd = two.selectbox("Grand Prix",list(options),format_func=options.get,
+                        index=list(options).index(st.session_state.selection[1]) if "selection" in st.session_state and st.session_state.selection[0]==year else (3 if year==2026 else 0),key=f"race-{year}")
+    previous = st.session_state.get("ranking", RANKINGS[0])
+    model = choice.selectbox("Ranking model", RANKINGS, index=RANKINGS.index(previous), key='ranking_widget',
+        help="Delta predicts places gained or lost from the grid. Original XGBoost uses the earlier 20 inputs. Starting Grid is a baseline.")
+    request = three.button("Predict race",type="primary",width="stretch")
+    key = year,rnd
+    if request or st.session_state.get("selection") != key or st.session_state.get("ranking") != model:
+        with st.spinner(f"Training on {INDEX.index.get_loc(key)} earlier races…"):
+            summary, prediction = predict(year,rnd,model=model)
+            save(summary,prediction)
+            # Do not read target outcomes until both predictions have been made.
+            rows, report = score(year,rnd,prediction)
+            st.session_state.run_data = summary, rows, report
+            st.session_state.selection = key
+            st.session_state.ranking = model
 
-s, rows, m = st.session_state.run_data
-tag = f"{year}-R{rnd:02d}"
-last = INDEX.loc[(s['last_year'],s['last_round']),'name']
-st.caption(f"{pd.Timestamp(s['date']):%d %B %Y}   •   {s['training_races']} training races through "
-           f"{s['last_year']} {last}   •   {s['training_rows']:,} driver records")
+    s, rows, m = st.session_state.run_data
+    tag = f"{year}-R{rnd:02d}-" + model.lower().replace(" ", "-")
+    last = INDEX.loc[(s['last_year'],s['last_round']),'name']
+    st.caption(f"{pd.Timestamp(s['date']):%d %B %Y}   •   {s['training_races']} training races through "
+               f"{s['last_year']} {last}   •   {s['training_rows']:,} driver records")
 if page == "Race Predictor":
     st.subheader("Predicted podium")
     podium = rows.head(3)
@@ -121,11 +129,11 @@ if page == "Race Predictor":
         st.subheader("Finishing order")
         display(rows)
         download(rows[["predicted_rank","driver","code","team","grid","dnf_probability"]].assign(
-            year=year,round=rnd),"Download prediction CSV",tag+"-prediction")
+            year=year,round=rnd,model=model),"Download prediction CSV",tag+"-prediction")
     with right:
         st.subheader("Retirement risk")
         chart(charts.risk(rows),tag+"-risk")
-    st.caption("Changing the race retrains both XGBoost models. Predict race repeats the fit. "
+    st.caption("The ranking model controls finishing order. DNF risk uses the same XGBoost classifier for every option. "
                "Risk scores are estimates. A blank grid slot indicates an unknown or pit-lane start.")
 
 elif page == "Race Analysis":
@@ -149,7 +157,7 @@ elif page == "Race Analysis":
     display(rows,True)
     st.caption("Retirements count in the recorded order. Drivers excluded by the study have no "
                "actual rank or error. Their original prediction stays in place.")
-    download(rows.assign(year=year,round=rnd),"Download comparison CSV",tag+"-comparison")
+    download(rows.assign(year=year,round=rnd,model=model),"Download comparison CSV",tag+"-comparison")
     st.subheader("Position changes")
     focus = st.multiselect("Highlight drivers",rows.code.tolist(),default=rows.code.head(3).tolist(),
                            key=tag+"-focus")
@@ -162,6 +170,7 @@ elif page == "Race Analysis":
 elif page == "Season Analysis":
     st.subheader(f"{year} season")
     st.caption("Each point uses a separate fit through the previous race. This view covers the entire selected season.")
+    st.caption("Season replays use Original XGBoost. The ranking selector applies to individual races.")
     season_data = pd.read_csv(DATA/"replay.csv").query("year == @year").copy()
     metrics([("Grands Prix",len(season_data)),("Mean Spearman",f"{season_data.spearman.mean():.3f}"),
         ("Mean error",f"{season_data.mae.mean():.2f} places"),

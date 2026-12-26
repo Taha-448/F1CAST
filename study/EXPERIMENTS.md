@@ -12,7 +12,7 @@ python -m study.lab
 python -m study.check_lab
 ```
 
-The second command refits the study models and regenerates [the report files](lab/). The final check compares ranking and classification scores with the saved driver predictions and checks experiment coverage. The dashboard loads those reports directly. Race Predictor fits its own original model on earlier races each time you select an event, including earlier 2026 races for a 2026 selection. The scheduled email uses its existing pipeline.
+The second command refits the study models and regenerates [the report files](lab/). The final check compares ranking and classification scores with the saved driver predictions and checks experiment coverage. The dashboard loads those reports directly. Race Predictor defaults to XGBoost Delta and fits the chosen ranking model (except for the grid baseline) on earlier races each time you select an event, including earlier 2026 races for a 2026 selection. The scheduled email uses its existing pipeline.
 
 ## Evaluation design
 
