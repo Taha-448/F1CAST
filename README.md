@@ -1,8 +1,34 @@
 # F1CAST: Formula 1 Race Ranking & DNF Predictor
 
-## Predict a selected Grand Prix
+## Open the Streamlit dashboard
 
-On Windows, double-click **F1CAST.cmd** with the local .venv installed, or run `python predict.py`. Select the season and Grand Prix, then click **Predict race**. The desktop app opens on Miami 2026. It shows the training cutoff, predicted finishing order, grid and estimated DNF risk. **Open saved CSV** opens the most recent result. Each run writes to `logs/selected/YYYY_RNN.csv`. Repeating a selection replaces just its CSV. These local forecasts do not send email or change the automation state.
+Double-click **F1CAST** on the Windows desktop or run **F1CAST.cmd** in this folder. The launcher starts a local server on [127.0.0.1:8561](http://127.0.0.1:8561/f1cast/) and opens the default browser. Reopening it uses the same server. Closing the tab leaves the server available. In VS Code with the Python Debugger extension, select **F1CAST dashboard** and press F5.
+
+Select a season and a named Grand Prix. Each race change automatically fits new models on earlier results. **Predict race** repeats the fit. The four tabs offer:
+
+- **Race Predictor** shows podium picks, predicted order and DNF risk.
+- **Race Analysis** compares the forecast with actual results after fitting. Inspect the scatter plot, signed errors, sortable classification and driver movement. Positive errors mean a worse finish than predicted.
+- **Season Analysis** compares each race with the starting grid using correlation or mean absolute error. It uses [274 stored replays](study/replay.csv) generated with separate training cutoffs. Rebuild with `python replay.py` after changing the model or data.
+- **Model Comparison** shows the fixed 2024–2025 test results across all nine approaches.
+
+Use the CSV buttons to save tables or hover over a Plotly chart and select the camera icon for a PNG. Local predictions also write to `logs/selected/YYYY_RNN.csv`. The dashboard never dispatches notifications.
+
+### Dashboard setup on another Windows computer
+
+Use a dedicated Python 3.12 environment. The dashboard uses a different PyArrow version from the study lockfile.
+
+```powershell
+py -3.12 -m venv .venv-dashboard
+.\.venv-dashboard\Scripts\python.exe -m pip install -r requirements-dashboard.txt
+.\.venv-dashboard\Scripts\python.exe test_dashboard.py
+.\install-shortcut.ps1
+```
+
+The shortcut uses absolute paths. Reinstall it if the project moves. Startup diagnostics are in `logs/dashboard.log`. Leave the project environment in place.
+
+### Optional command line and Tk interface
+
+Run `python predict.py` for the older Tk selector or pass season and round directly.
 
 For a fresh checkout, use Python 3.12 with Tk and install the study dependencies from the project root. The command-line mode works without Tk.
 

@@ -1,0 +1,15 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "F1CAST dashboard",
+      "type": "debugpy",
+      "request": "launch",
+      "python": "${workspaceFolder}/.venv-dashboard/Scripts/python.exe",
+      "program": "${workspaceFolder}/launch_dashboard.py",
+      "cwd": "${workspaceFolder}",
+      "console": "internalConsole",
+      "subProcess": false
+    }
+  ]
+}
