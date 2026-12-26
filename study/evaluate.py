@@ -27,7 +27,7 @@ BOOST = dict(n_estimators=140, learning_rate=.05, max_depth=3, random_state=42, 
 
 def encode(train, test):
     transform = ColumnTransformer([
-        ("numeric", make_pipeline(SimpleImputer(strategy="median", add_indicator=True),
+        ("numeric", make_pipeline(SimpleImputer(strategy="median", add_indicator=True, keep_empty_features=True),
                                   StandardScaler()), NUM),
         ("category", OneHotEncoder(handle_unknown="ignore", sparse_output=False), CAT)])
     return transform.fit_transform(train), transform.transform(test)

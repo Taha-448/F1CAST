@@ -1,5 +1,34 @@
 # F1CAST: Formula 1 Race Ranking & DNF Predictor
 
+## Predict a selected Grand Prix
+
+On Windows, double-click **F1CAST.cmd** with the local .venv installed, or run `python predict.py`. Select the season and Grand Prix, then click **Predict race**. The desktop app opens on Miami 2026. It shows the training cutoff, predicted finishing order, grid and estimated DNF risk. **Open saved CSV** opens the most recent result. Each run writes to `logs/selected/YYYY_RNN.csv`. Repeating a selection replaces just its CSV. These local forecasts do not send email or change the automation state.
+
+For a fresh checkout, use Python 3.12 with Tk and install the study dependencies from the project root. The command-line mode works without Tk.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r study/requirements-lock.txt
+.\.venv\Scripts\python.exe predict.py --list --season 2026
+.\.venv\Scripts\python.exe predict.py --season 2026 --round 4
+.\.venv\Scripts\python.exe -m unittest -v test_predict
+```
+
+The [race calendar](study/races.csv) starts in 2014. You can select every race after the opener through 2026 round 23. The first race has no training history. Treat predictions for very early races cautiously.
+
+| Selected Grand Prix | Last race used in training | Training races |
+|---|---|---:|
+| 2025 R24 Abu Dhabi | 2025 R23 Qatar | 251 |
+| 2026 R1 Australia | 2025 R24 Abu Dhabi | 252 |
+| 2026 R2 China | 2026 R1 Australia | 253 |
+| 2026 R4 Miami | 2026 R3 Japan | 255 |
+| 2026 R23 Abu Dhabi | 2026 R22 Qatar | 274 |
+
+Each request fits a fresh XGBoost regressor and DNF classifier. The selector reads outcomes strictly before the requested season and round, checks that the entire earlier calendar is present, and fits preprocessing on the eligible training rows only. Recent form uses up to five prior starts. All earlier races contribute training examples. Choosing an earlier race discards any later training history. The selected field includes all listed entrants, even those subsequently marked as non-starters. The starting grid and Q1 gap come from the published archive. Grid slots of zero or missing are placed at the back. Pre-race location and weather are available for the target. The model never uses its final classification, status, laps, pit stops or updated standings. It ranks only the selected field.
+
+These are historical replays using archived entries, grids and weather observations. The study below remains a separate fixed-split comparison. Its performance numbers do not measure the refitted selector. The 2026 extension in [season2026.parquet](study/season2026.parquet) uses Jolpica race data and Open-Meteo weather, supplemented with FastF1 history where available. Run `python study/season.py` after fetching the archive per the [source guide](study/SOURCES.md) to regenerate it. All selector data is included for offline use.
+
+
 ## CS 245 study and submission
 
 [Slides](submission/F1CAST-slides.pdf) · [Video with code walkthrough](submission/F1CAST-walkthrough.mp4) · [Transcript](submission/transcript.md) · [Data sources](study/SOURCES.md) · [Merged dataset](study/merged.parquet)
