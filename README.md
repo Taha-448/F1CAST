@@ -1,5 +1,62 @@
 # F1CAST: Formula 1 Race Ranking & DNF Predictor
 
+## CS 245 study and submission
+
+[Slides](submission/F1CAST-slides.pdf) · [Video with code walkthrough](submission/F1CAST-walkthrough.mp4) · [Transcript](submission/transcript.md) · [Data sources](study/SOURCES.md) · [Merged dataset](study/merged.parquet)
+
+**Question.** Once qualifying and grid information are available, how well can we order the drivers and estimate each driver's chance of retiring? The study compares five ways to rank the field and four binary classifiers. The daily email system below remains a separate two-stage predictor.
+
+### Reproduce the study
+
+In a Python 3.12 environment at the repository root, run the following commands. The frozen dataset is included. No API keys or network downloads are required after installation.
+
+```sh
+python -m pip install -r study/requirements-lock.txt
+python study/evaluate.py
+python study/verify.py
+python test_live.py
+```
+
+The last command tests qualifying selection, feature engineering, training, preserved predictions and email formatting with mocked delivery. It writes test reports in a temporary directory. The [source guide](study/SOURCES.md) explains how to refresh the three inputs and rebuild the dataset. On Windows, install imageio-ffmpeg==0.8.2 and run `python submission/render.py` to rebuild the PDF and narrated MP4. That step uses Windows PowerShell, Microsoft Zira and Windows fonts. The numerical commentary describes this frozen run and needs review after any data change.
+
+### Study design
+
+We matched FastF1 race data to Ergast and Jolpica results by driver code, season and round. The historical tables add qualifying times, standings, pit stops and four earlier seasons. Open-Meteo adds local weather before each race. Of 5,105 records, we excluded 38 withdrawals, non-starts, illness cases, disqualifications and other administrative exclusions. The remaining 5,067 entries cover 252 races. The analysis is conditional on this eligible field. A live grid can differ.
+
+We rank eligible drivers by recorded result order, including retirees. Finishers and lapped drivers are negatives for DNF. The remaining eligible statuses count as retirements. A missing or zero grid slot sorts behind the grid. Qualifying gap is the driver's Q1 time minus the fastest Q1 time, in seconds. The model uses earlier standings, five-start driver history, prior pit counts, distance completed and five-race team averages. Team results are aggregated before the time shift. Circuit identity and metadata provide track context. Weather is a historical proxy and may have publication delays.
+
+Training covers **2014–2023** (4,122 entries, 204 races). Testing covers **2024–2025** (945 entries, 48 races). We fit medians, scaling and one-hot encoding only on training data. We hold model parameters fixed while earlier completed races update the history before each subsequent test race. No 2026 results enter the study. For each DNF model, 2014–2021 trains a preliminary model and 2022–2023 selects an F1-maximizing threshold. We then refit on all ten training seasons.
+
+### Finishing order
+
+| Approach | Spearman ↑ | MAE in places ↓ | NDCG ↑ | Podium overlap ↑ |
+|---|---:|---:|---:|---:|
+| Starting grid | 0.7036 | 3.0159 | 0.9604 | **71.5%** |
+| Ridge regression | 0.7010 | 3.1453 | 0.9547 | 61.1% |
+| Random forest regressor | 0.7042 | 3.0773 | 0.9569 | 67.4% |
+| XGBoost regressor | **0.7131** | **3.0096** | **0.9606** | 68.8% |
+| XGBRanker | 0.7102 | 3.0334 | 0.9597 | 69.4% |
+
+We sort predictions within each race, breaking ties by driver ID. Each race contributes equally. Spearman measures agreement in order. MAE averages absolute rank errors. Full-field NDCG uses field size minus finish rank as relevance. Podium overlap is the fraction of the actual top three predicted in the top three.
+
+**Choose XGBoost regression for overall order** and retain the grid for podium picks. XGBoost beats the grid on Spearman in 26 of 48 races. Its mean advantage is +0.0206 in 2024 and −0.0016 in 2025. That reversal and the small MAE change argue against assuming a consistent advantage.
+
+### DNF classification
+
+| Model | ROC-AUC ↑ | PR-AUC ↑ | F1 ↑ | Threshold |
+|---|---:|---:|---:|---:|
+| Logistic regression | 0.5512 | 0.1170 | 0.1996 | 0.08 |
+| Random forest | 0.5696 | 0.1312 | 0.2069 | 0.17 |
+| XGBoost | **0.6035** | **0.1509** | **0.2073** | 0.12 |
+| Multilayer perceptron | 0.5159 | 0.1305 | 0.1651 | 0.13 |
+
+These metrics pool the 945 held-out entries. PR-AUC uses trapezoidal integration. Average precision is separately available in [dnf.csv](study/dnf.csv). We prefer **XGBoost for relative risk**. It leads on precision-recall area in a field with 100 retirements (10.6%). At the selected threshold it flags 88 retirements and 661 finishers. That false-alarm rate makes automatic warnings unreliable. The scores do not establish probability calibration.
+
+[Per-driver predictions](study/predictions.csv) · [Race-level metrics](study/by_race.csv) · [Ranking summary](study/ranking.csv) · [DNF summary](study/dnf.csv)
+
+## Live forecasting and email
+
+
 F1CAST is a machine learning pipeline designed to predict the final finishing positions of Formula 1 drivers and estimate their risk of DNF (Did Not Finish) during a race. It uses historical race data, track-specific metrics, and a two-stage modeling approach (classification + learning-to-rank).
 
 ---
@@ -63,7 +120,7 @@ The pipeline consists of two stages implemented in **`xgboost`**:
 F1CAST uses a variety of engineered features to capture driver momentum, reliability, and track profile:
 * **GridPosition**: The driver's starting grid slot.
 * **DriverForm / TeamForm**: 5-race rolling average of finishing positions (shifted to prevent lookahead leakage).
-* **Team_DNF_Rate**: 10-race rolling average of team DNF history.
+* **Team_DNF_Rate**: 5-race rolling average of team DNF history.
 * **Track Profile**: Circuit characteristics including tyre stress, asphalt abrasion, overtake difficulty, downforce configuration, brake severity, and altitude.
 * **Era_Code**: Categorical split indicating the technical car regulation eras (e.g., 2014, 2017, 2022, 2026+).
 * **SampleWeight**: Time-decay weight applied during training to prioritize recent race outcomes.
@@ -76,8 +133,8 @@ F1CAST includes an automated serverless workflow running daily on **GitHub Actio
 * **Trigger Schedule**: Runs daily at **`09:00 AM PKT`** (04:00 UTC).
 * **Pre-Race Flow**: Automatically detects if Qualifying results are available for an upcoming GP. If a grid is found and has not been predicted yet:
   * Trains the model on all historical races, runs predictions for the upcoming race, writes `predictions/pred_*.json`, and sends a pre-race prediction email.
-* **Post-Race Flow**: Detects when race results are official. If the comparison has not been sent:
-  * Downloads the race classification, appends to the dataset, retrains the model, generates comparison reports, writes `comparisons/comp_*.json`, and sends a post-race results analysis email.
+* **Post-Race Flow**: Checks for a recorded winner and completed laps. If the comparison has not been sent:
+  * Compares the latest race against its saved forecast for matching drivers. Without a saved forecast, labels the report retrospective. Writes `comparisons/comp_*.json`, and sends a post-race results analysis email.
 * **Auto-Commit**: Automatically pushes updated data files (`data/raw/pro_f1_raw.parquet`), state tracking (`state.json`), predictions, and comparisons back to your repository.
  
 ### 🔑 Repository Secrets Configuration
