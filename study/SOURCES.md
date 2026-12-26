@@ -8,3 +8,10 @@ The weather join uses season and round after checking the observation date. merg
 
 To regenerate from the repository root, run python study/download.py sport, python study/download.py and python study/build.py, in order. Network requests cache under cache/. API revisions can change results. The committed study snapshot supports offline evaluation.
 
+## Expanded experiments
+
+[enrich.py](enrich.py) uses the cached Ergast and Jolpica tables for prior-round championship points, sprint weekends and pit stops. New entrants start with zero points. Pit durations are filtered to 1–120 seconds before constructing team history. The study uses earlier results for driver and team form.
+
+[climate.py](climate.py) uses [Open-Meteo historical weather](https://open-meteo.com/en/docs/historical-weather-api) (ERA5, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). It averages hourly relative humidity two UTC calendar days before each race. Reanalysis is a historical proxy and may have been published later. Race-day precipitation is excluded from predictors. The wet/dry evaluation uses observed FastF1 rain.
+
+The prepared tables are included. To refresh them with the original source caches available, run `python -m study.enrich` and `python -m study.climate` from the repository root. The weather refresh downloads missing data. Then follow [the experiment instructions](EXPERIMENTS.md).

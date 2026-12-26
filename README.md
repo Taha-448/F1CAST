@@ -4,12 +4,17 @@
 
 Double-click **F1CAST** on the Windows desktop or run **F1CAST.cmd** in this folder. The launcher starts a local server on [127.0.0.1:8561](http://127.0.0.1:8561/f1cast/) and opens the default browser. Reopening it uses the same server. Closing the tab leaves the server available. In VS Code with the Python Debugger extension, select **F1CAST dashboard** and press F5.
 
-Select a season and a named Grand Prix. Each race change automatically fits new models on earlier results. **Predict race** repeats the fit. The four tabs offer:
+Select a season and a named Grand Prix. Each race change automatically fits new models on earlier results. **Predict race** repeats the fit. Use the sidebar to switch between seven views.
 
 - **Race Predictor** shows podium picks, predicted order and DNF risk.
 - **Race Analysis** compares the forecast with actual results after fitting. Inspect the scatter plot, signed errors, sortable classification and driver movement. Positive errors mean a worse finish than predicted.
 - **Season Analysis** compares each race with the starting grid using correlation or mean absolute error. It uses [274 stored replays](study/replay.csv) generated with separate training cutoffs. Rebuild with `python replay.py` after changing the model or data.
-- **Model Comparison** shows the fixed 2024–2025 test results across all nine approaches.
+- **Model Comparison** charts ranking and DNF metrics alongside the tables and shows chronological tuning.
+- **Dataset Explorer** shows distributions and relationships in the study data.
+- **Model Insights** covers feature importance, ablations and learning curves.
+- **Error Analysis** breaks down results by rain and retirements and shows classifier diagnostics.
+
+See the [expanded experiments](study/EXPERIMENTS.md) for the 37 inputs, chronological evaluation, results and reproduction commands. The comparison reports use 2024–2025 races. The interactive predictor keeps its separate race-by-race training cutoff.
 
 Use the CSV buttons to save tables or hover over a Plotly chart and select the camera icon for a PNG. Local predictions also write to `logs/selected/YYYY_RNN.csv`. The dashboard never dispatches notifications.
 
@@ -55,7 +60,7 @@ Each request fits a fresh XGBoost regressor and DNF classifier. The selector rea
 These are historical replays using archived entries, grids and weather observations. The study below remains a separate fixed-split comparison. Its performance numbers do not measure the refitted selector. The 2026 extension in [season2026.parquet](study/season2026.parquet) uses Jolpica race data and Open-Meteo weather, supplemented with FastF1 history where available. Run `python study/season.py` after fetching the archive per the [source guide](study/SOURCES.md) to regenerate it. All selector data is included for offline use.
 
 
-## CS 245 study and submission
+## Original CS 245 benchmark and submission
 
 [Slides](submission/F1CAST-slides.pdf) · [Video with code walkthrough](submission/F1CAST-walkthrough.mp4) · [Transcript](submission/transcript.md) · [Data sources](study/SOURCES.md) · [Merged dataset](study/merged.parquet)
 
