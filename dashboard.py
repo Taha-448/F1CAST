@@ -1,28 +1,52 @@
-"""Local F1CAST dashboard. Launch with F1CAST.cmd or streamlit run dashboard.py."""
+"""Run F1CAST.cmd or streamlit run dashboard.py."""
 import pandas as pd
 import streamlit as st
 import charts
+import lab_views
 from predict import INDEX, DATA, predict, save
 from replay import score
 
-st.set_page_config(page_title="F1CAST | Race predictor", page_icon="🏁", layout="wide")
-st.markdown("""
-<style>
-.stMainBlockContainer {max-width:1460px;padding:2.4rem 3.7% 4rem}
+st.set_page_config(page_title="F1CAST | Dashboard",layout="wide",initial_sidebar_state="expanded")
+st.markdown("""<style>
+.stMainBlockContainer {max-width:1480px;padding:2.2rem 3% 4rem}
 header[data-testid="stHeader"] {background:transparent;height:2rem}
-.wordmark {font:italic 950 2.2rem Arial;letter-spacing:-2px;color:#f3f6fc}
-.wordmark b {color:#ff495a}
-.kicker {color:#94a5bc; font:600 .75rem Arial;letter-spacing:.14em;margin-left:1.5rem}
-[data-testid="stMetric"] {padding:.75rem 1rem;border:1px solid #263349;border-radius:12px;background:#121b2a}
-[data-testid="stMetricValue"] {font-weight:650;font-size:1.7rem}
-[data-baseweb="tab-list"] {gap:1.6rem}
-[data-baseweb="tab"] p {font-weight:600}
-[data-testid="stBaseButton-primary"] {font-weight:650}
-h2,h3 {letter-spacing:-.025em}
-@media(max-width:700px){.kicker {display:none}.stMainBlockContainer{padding-top:3rem}}
-</style>
-<div class="wordmark"><b>F1</b>CAST<span class="kicker">GRAND PRIX  /  PREDICTION LAB</span></div>
-""",unsafe_allow_html=True)
+[data-testid="stSidebar"] {border-right:1px solid #ccc}
+[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {padding:1.3rem .85rem}
+[data-testid="stSidebar"] [role="radiogroup"] {gap:.35rem}
+[data-testid="stSidebar"] [role="radiogroup"] label {padding:.6rem .75rem;border-radius:5px;width:100%}
+[data-testid="stSidebar"] [role="radiogroup"] label:hover {background:#e4e4e4}
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked){background:#d8d8d8;font-weight:700}
+[data-testid="stSidebar"] [role="radiogroup"] label>div:first-child {display:none}
+[data-testid="stSidebar"] [role="radiogroup"] label p {font-size:.95rem}
+[data-testid="stMetric"],[data-testid="stPlotlyChart"] {background:linear-gradient(173deg,#424242 0%,#131313 55%,#101010 100%);border:1px solid #202020;border-radius:6px;color:white;overflow:hidden}
+[data-testid="stMetric"] {padding:.85rem 1.05rem}
+[data-testid="stMetric"] * {color:#fafafa!important}
+[data-testid="stMetricLabel"] p {font-size:.85rem}
+[data-testid="stMetricValue"] {font-size:1.68rem;font-weight:650;letter-spacing:-.02em}
+[data-testid="stBaseButton-primary"] {background:#141414;color:white;border:1px solid #111;font-weight:600}
+h1,h2,h3 {letter-spacing:-.035em}
+h1 {font-size:2rem!important;padding:0 0 .3rem!important}
+h3 {font-size:1.2rem!important}
+.bar {display:flex;justify-content:space-between;padding:.45rem 0 .8rem;border-bottom:1px solid #d6d6d6;font-size:.82rem;color:#555}
+.brand{font-size:1.45rem;font-weight:800;letter-spacing:-.045em}
+</style>""", unsafe_allow_html=True)
+PAGES = ["Race Predictor","Race Analysis","Season Analysis","Model Comparison",
+         "Dataset Explorer","Model Insights","Error Analysis"]
+with st.sidebar:
+    st.markdown('<div class="brand">F1CAST</div>', unsafe_allow_html=True)
+    st.caption("Machine Learning Lab")
+    st.divider()
+    page = st.radio("Navigation",PAGES,label_visibility="collapsed",key="page")
+    st.divider()
+    st.caption("Race archive  ·  2014–2026")
+    st.caption("Course study  ·  2014–2025")
+st.markdown('<div class="bar"><span>Dashboard &nbsp; / &nbsp; '+page+
+            '</span><span>CS 245 &nbsp; · &nbsp; Formula 1</span></div>',unsafe_allow_html=True)
+st.title(page)
+if page in PAGES[3:]:
+    {"Model Comparison":lab_views.compare,"Dataset Explorer":lab_views.explore,
+     "Model Insights":lab_views.insights,"Error Analysis":lab_views.errors}[page]()
+    st.stop()
 
 
 def chart(fig, slug):
@@ -52,12 +76,12 @@ def display(rows, actual=False):
     table["DNF risk"] = rows.dnf_probability*100
 
     def color(row):
-        result = {k:"" for k in row.index}
-        result["Team"] = "color: "+charts.TEAMS.get(rows.at[row.name,"team"],"#d2daeb")
+        shade = "#191919" if row.name % 2 else "#252525"
+        result = {k:"background-color: "+shade+"; color: #f6f6f6" for k in row.index}
         if row.Pick <= 3:
-            result["Pick"] = "color: "+["#ffd26f","#d6e1ef","#eea478"][int(row.Pick)-1]
+            result["Pick"] = "background-color: #484848; color: #ffffff"
         if actual and pd.notna(row.Error):
-            result["Error"] = "color: "+charts.severity(row.Error)
+            result["Error"] = "color: #111111; background-color: "+charts.severity(row.Error)
         return pd.Series(result)
     st.dataframe(table.style.apply(color,axis=1),hide_index=True,width="stretch",
         height=38+len(table)*30,row_height=30,
@@ -67,10 +91,10 @@ def display(rows, actual=False):
 
 one,two,three = st.columns([1,3,1.15],vertical_alignment="bottom")
 years = sorted(INDEX.index.get_level_values(0).unique().tolist(),reverse=True)
-year = one.selectbox("Season",years)
+year = one.selectbox("Season",years,index=years.index(st.session_state.get("selection",(2026,4))[0]))
 options = {r:f"{INDEX.loc[(y,r),'name']}  ·  Round {r:02d}" for y,r in INDEX.index[1:] if y==year}
 rnd = two.selectbox("Grand Prix",list(options),format_func=options.get,
-                    index=3 if year==2026 else 0,key=f"race-{year}")
+                    index=list(options).index(st.session_state.selection[1]) if "selection" in st.session_state and st.session_state.selection[0]==year else (3 if year==2026 else 0),key=f"race-{year}")
 request = three.button("Predict race",type="primary",width="stretch")
 key = year,rnd
 if request or st.session_state.get("selection") != key:
@@ -87,10 +111,7 @@ tag = f"{year}-R{rnd:02d}"
 last = INDEX.loc[(s['last_year'],s['last_round']),'name']
 st.caption(f"{pd.Timestamp(s['date']):%d %B %Y}   •   {s['training_races']} training races through "
            f"{s['last_year']} {last}   •   {s['training_rows']:,} driver records")
-predictor, analysis, season, comparison = st.tabs(
-    ["Race Predictor","Race Analysis","Season Analysis","Model Comparison"])
-
-with predictor:
+if page == "Race Predictor":
     st.subheader("Predicted podium")
     podium = rows.head(3)
     metrics([(f"P{r.predicted_rank}  ·  {r.team.replace('_',' ').title()}",
@@ -107,7 +128,7 @@ with predictor:
     st.caption("Changing the race retrains both XGBoost models. Predict race repeats the fit. "
                "Risk scores are estimates. A blank grid slot indicates an unknown or pit-lane start.")
 
-with analysis:
+elif page == "Race Analysis":
     metrics([("Spearman",f"{m['spearman']:.3f}"),("Mean error",f"{m['mae']:.2f} places"),
              ("Podium picks",f"{m['podium']} / 3"),("Exact picks",f"{m['exact']} / {m['drivers']}")])
     diff = m["mae"]-m["grid_mae"]
@@ -121,9 +142,9 @@ with analysis:
         chart(charts.scatter(rows),tag+"-scatter")
     with right:
         st.subheader("Error by driver")
-        st.caption("Positive means the driver finished worse than predicted. Green dots are exact picks.")
+        st.caption("Positive means the driver finished worse than predicted. White dots are exact picks.")
         chart(charts.errors(rows),tag+"-errors")
-    st.caption("Green = exact  ·  Yellow = 1–2 places  ·  Orange = 3–5  ·  Red = 6 or more")
+    st.caption("Lighter marks are closer to the result. A negative error means the driver finished ahead of the prediction.")
     st.subheader("Race classification")
     display(rows,True)
     st.caption("Retirements count in the recorded order. Drivers excluded by the study have no "
@@ -135,10 +156,10 @@ with analysis:
     chart(charts.movement(rows,focus),tag+"-movement")
     st.caption("Lines stop at the prediction for unscored entrants. Position 23 represents an unknown grid slot.")
     with st.expander("Compare DNF risk with retirements"):
-        st.caption("Red bars mark drivers who retired.")
+        st.caption("White bars mark drivers who retired.")
         chart(charts.risk(rows,True),tag+"-observed-risk")
 
-with season:
+elif page == "Season Analysis":
     st.subheader(f"{year} season")
     st.caption("Each point uses a separate fit through the previous race. This view covers the entire selected season.")
     season_data = pd.read_csv(DATA/"replay.csv").query("year == @year").copy()
@@ -156,21 +177,5 @@ with season:
         st.caption("The 2014 opener has no prior training data and is omitted.")
     download(season_data,"Download season CSV",f"{year}-season")
 
-with comparison:
-    st.subheader("Course benchmark  ·  2024–2025")
-    st.write("Training covers 2014–2023. All approaches use the same 48 test races. "
-             "The selector above uses a fresh fit for each round, so its scores can differ.")
-    for filename,title,explanation in [
-        ("ranking","Finishing position","XGBoost has the lowest mean error. The grid recovers more podium finishers."),
-        ("dnf","Retirement risk","XGBoost has the highest PR-AUC, but false alarms remain common. "
-         "Thresholds were selected on 2022–2023 races.")]:
-        data = pd.read_csv(DATA/f"{filename}.csv")
-        st.subheader(title)
-        st.dataframe(data.rename(columns={"model":"Model"}).style.format(precision=4),
-                     hide_index=True,width="stretch")
-        st.caption(explanation)
-        download(data,"Download "+title.lower()+" CSV",filename)
-    st.caption("Lower MAE is better. Higher Spearman, NDCG, podium overlap, ROC-AUC, PR-AUC, "
-               "F1 and average precision (AP) are better. Podium overlap is a fraction.")
 st.caption("F1CAST   /   FastF1 · Ergast & Jolpica · Open-Meteo ERA5   •   Hover over a chart to save a PNG.")
 

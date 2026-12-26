@@ -1,31 +1,27 @@
-"""Plotly charts used by the four dashboard views."""
+"""Plotly charts used by the race dashboard views."""
 import plotly.graph_objects as go
 
-RED, CYAN, TEXT, GRID = "#ff515e", "#49d3d1", "#e9edf6", "#283141"
-TEAMS = {"ferrari":"#ff5559", "mercedes":"#5ee0c5", "mclaren":"#ffa453",
-         "red_bull":"#6694ff", "williams":"#5fc6ff", "alpine":"#f1a3d3",
-         "aston_martin":"#47bc9b", "haas":"#dadee6","cadillac":"#b3b6bf",
-         "rb":"#9d9cff","audi":"#fa806a", "sauber":"#65d961"}
+WHITE, SILVER, TEXT, GRID = "#ffffff","#ababab","#f6f6f6","#393939"
 
 
 def severity(value):
     n = abs(value)
-    return "#62e2ac" if n == 0 else "#ffda73" if n <= 2 else "#ffa051" if n <= 5 else RED
+    return "#ffffff" if n == 0 else "#cdcdcd" if n <= 2 else "#999999" if n <= 5 else "#787878"
 
 
 def finish(fig, height, **options):
     fig.update_layout(template="plotly_dark", paper_bgcolor="rgba(0,0,0,0)",
                       plot_bgcolor="rgba(0,0,0,0)", height=height,
-                      margin=dict(l=10,r=22,t=10,b=12), font=dict(color=TEXT,size=13),
-                      hoverlabel=dict(bgcolor="#222c40"), **options)
-    fig.update_xaxes(gridcolor=GRID, zerolinecolor="#8996aa", automargin=True)
-    fig.update_yaxes(gridcolor=GRID, zerolinecolor="#8996aa", automargin=True)
+                      margin=dict(l=20,r=28,t=18,b=20), font=dict(color=TEXT,size=13),
+                      hoverlabel=dict(bgcolor="#303030"), **options)
+    fig.update_xaxes(gridcolor=GRID, zerolinecolor="#aaaaaa", automargin=True)
+    fig.update_yaxes(gridcolor=GRID, zerolinecolor="#aaaaaa", automargin=True)
     return fig
 
 
 def risk(rows, observed=False):
     ordered = rows.sort_values("dnf_probability")
-    colors = [RED if observed and r.dnf == 1 else CYAN for r in ordered.itertuples()]
+    colors = [WHITE if observed and r.dnf == 1 else SILVER for r in ordered.itertuples()]
     fig = go.Figure(go.Bar(y=ordered.code, x=ordered.dnf_probability, orientation="h",
         marker_color=colors, texttemplate="%{x:.1%}", textposition="outside",
         cliponaxis=False, customdata=ordered.status if observed else ordered.team,
@@ -39,7 +35,7 @@ def scatter(rows):
     group = rows.dropna(subset=["finish"])
     n = len(rows)
     fig = go.Figure(go.Scatter(x=[1,n], y=[1,n], mode="lines",
-        line=dict(color="#94a3b8", dash="dash"), hoverinfo="skip"))
+        line=dict(color="#aaaaaa", dash="dash"), hoverinfo="skip"))
     fig.add_scatter(x=group.finish, y=group.predicted_rank, text=group.code,
         mode="markers+text", textposition="top center", textfont_size=10,
         marker=dict(size=10,color=[severity(e) for e in group.error]),
@@ -72,7 +68,7 @@ def movement(rows, focus):
             mode="lines+markers+text" if selected else "lines",
             text=[r.code]*3, textposition=["middle left","top center","middle right"],
             textfont_size=11, opacity=1 if selected else .18,
-            line=dict(width=2.6 if selected else 1,color=TEAMS.get(r.team,"#abb3c2")),
+            line=dict(width=2.6 if selected else 1,color=["#fff","#bbb","#888"][int(r.predicted_rank)%3]),
             hovertemplate=r.code+" · %{x} P%{y}<extra></extra>")
     fig.update_xaxes(side="top",type="category",range=[-.23,2.23])
     fig.update_yaxes(range=[max(len(rows),rows.grid.max())+1,0],dtick=1,tick0=1)
@@ -82,9 +78,9 @@ def movement(rows, focus):
 def season_plot(df,metric):
     fig = go.Figure()
     names = df.race.str.replace(" Grand Prix","",regex=False)
-    for label,col,color in [("XGBoost",metric,RED), ("Starting grid","grid_"+metric,CYAN)]:
+    for label,col,color in [("XGBoost",metric,WHITE), ("Starting grid","grid_"+metric,SILVER)]:
         fig.add_scatter(x=df["round"],y=df[col],name=label,mode="lines+markers",
-                        customdata=df.race,marker_size=7,line=dict(color=color,width=2.5),
+                        customdata=df.race,marker_size=7,line=dict(color=color,width=2,dash="solid" if col==metric else "dot"),
                         hovertemplate="R%{x} · %{customdata}<br>"+label+"   %{y:.3f}<extra></extra>")
     fig.update_xaxes(tickmode="array",tickvals=df["round"],ticktext=names,tickangle=-48)
     fig.update_yaxes(title="Spearman correlation" if metric=="spearman" else "Mean absolute error (places)")

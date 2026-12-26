@@ -1,14 +1,17 @@
 [theme]
-base = "dark"
-primaryColor = "#ff495a"
-backgroundColor = "#0b101a"
-secondaryBackgroundColor = "#151e2d"
-textColor = "#eef2fa"
+base = "light"
+primaryColor = "#242424"
+backgroundColor = "#f8f8f8"
+secondaryBackgroundColor = "#eeeeee"
+textColor = "#141414"
 font = "sans"
-
+baseRadius = "small"
+[theme.sidebar]
+backgroundColor = "#efefef"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#171717"
 [browser]
 gatherUsageStats = false
-
 [server]
 address = "127.0.0.1"
 headless = true
