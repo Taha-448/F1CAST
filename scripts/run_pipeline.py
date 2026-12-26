@@ -133,7 +133,7 @@ def main():
                         test_season=season,
                         test_rounds=round_num,
                         num_test_rounds=1,
-                        show_plot=False
+                        forecast=True, show_plot=False
                     )
                     
                     if pre_eval and pre_eval.get('last_pred_json'):
@@ -203,6 +203,8 @@ def main():
             season = comp_data['season']
             round_num = comp_data['round']
             gp_name = comp_data['gp_name']
+            if comp_data.get('source') == 'retrospective':
+                gp_name += ' (retrospective estimate)'
             spearman_corr = comp_data['spearman_correlation']
             comp_list = comp_data['comparison']
 

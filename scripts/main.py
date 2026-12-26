@@ -75,7 +75,8 @@ def run_pipeline(
     test_season=None, 
     test_rounds=None, 
     num_test_rounds=1, 
-    show_plot=False
+    show_plot=False,
+    forecast=False
 ):
     if not os.path.exists(data_path):
         print(f"Error: {data_path} not found. Please run ingestor.py and engineer.py first.")
@@ -114,7 +115,8 @@ def run_pipeline(
     
     df['is_test'] = df.apply(lambda row: (row['Season'], row['Round']) in test_set, axis=1)
     
-    train_df = df[~df['is_test']].copy()
+    cut_year, cut_round = min(test_set)
+    train_df = df[(df.Season < cut_year) | ((df.Season == cut_year) & (df.Round < cut_round))].copy()
     test_df = df[df['is_test']].copy()
 
     if train_df.empty:
@@ -141,15 +143,14 @@ def run_pipeline(
     test_df['DNF_Risk'] = dnf_p
     
     # Calculate ranks for each round separately (higher Predicted_Score means better rank/lower rank number)
-    test_df['Predicted_Rank'] = test_df.groupby(['Season', 'Round'])['Predicted_Score'].rank(ascending=False)
+    test_df['Predicted_Rank'] = test_df.groupby(['Season', 'Round'])['Predicted_Score'].rank(ascending=False, method='first')
 
     os.makedirs('logs', exist_ok=True)
     os.makedirs('predictions', exist_ok=True)
     os.makedirs('comparisons', exist_ok=True)
 
     results_path = 'logs/latest_test_results.csv'
-    test_df.drop(columns=['is_test']).to_csv(results_path, index=False)
-    print(f"Saved test predictions to {results_path}")
+
 
     # Display evaluation metrics & export JSON reports
     print("\n=== EVALUATION RESULTS ===")
@@ -159,28 +160,31 @@ def run_pipeline(
     
     for (season, round_num), group in test_df.groupby(['Season', 'Round']):
         gp_name = format_gp_name(group)
-        coef, _ = spearmanr(group['Predicted_Rank'], group['FinishPos'])
-        if np.isnan(coef):
-            coef = 0.0
-        
-        label_str = f"Season {season} Round {round_num}"
-        if gp_name:
-            label_str += f" ({gp_name})"
-        print(f"{label_str} Spearman Correlation: {coef:.3f}")
-        correlations[f"{season}_R{round_num}"] = coef
+        key = f"{season}_R{round_num}"
+        path = f"predictions/pred_{key}.json"
+        if forecast:
+            columns = ['Predicted_Rank', 'Driver', 'Team', 'GridPosition', 'DNF_Risk']
+            payload = dict(season=int(season), round=int(round_num), gp_name=gp_name,
+                           predictions=group[columns].to_dict(orient='records'))
+            with open(path, 'w', encoding='utf-8') as f:
+                json.dump(payload, f, indent=2)
+            last_pred_json = path
+            continue
 
-        # 1. Export predictions JSON
-        pred_records = group[['Predicted_Rank', 'Driver', 'Team', 'GridPosition', 'DNF_Risk']].to_dict(orient='records')
-        pred_data = {
-            "season": int(season),
-            "round": int(round_num),
-            "gp_name": gp_name,
-            "predictions": pred_records
-        }
-        last_pred_json = f"predictions/pred_{season}_R{round_num}.json"
-        with open(last_pred_json, 'w', encoding='utf-8') as f:
-            json.dump(pred_data, f, indent=2)
-        print(f"Exported prediction JSON: {last_pred_json}")
+        # Prefer the archived forecast sent before the race, even after a driver change.
+        if os.path.exists(path):
+            with open(path, encoding='utf-8') as f:
+                saved = pd.DataFrame(json.load(f)['predictions']).set_index('Driver')
+            group = group[group.Driver.isin(saved.index)].copy()
+            if len(group) < 2:
+                raise ValueError(f"Insufficient matching drivers for {key}")
+            group['Predicted_Rank'] = group.Driver.map(saved.Predicted_Rank)
+            group['DNF_Risk'] = group.Driver.map(saved.DNF_Risk)
+            test_df.loc[group.index, ['Predicted_Rank', 'DNF_Risk']] = group[['Predicted_Rank', 'DNF_Risk']]
+        coef = spearmanr(group.Predicted_Rank, group.FinishPos).statistic
+        correlations[key] = float(coef) if np.isfinite(coef) else 0.
+        coef = correlations[key]
+        print(f"{key} Spearman correlation {coef:.3f}")
 
         # 2. Export comparison JSON
         comp_records = group[['Driver', 'Team', 'GridPosition', 'FinishPos', 'Predicted_Rank', 'Status']].to_dict(orient='records')
@@ -189,13 +193,16 @@ def run_pipeline(
             "round": int(round_num),
             "gp_name": gp_name,
             "spearman_correlation": round(float(coef), 4),
-            "comparison": comp_records
+            "source": "archived" if os.path.exists(path) else "retrospective", "comparison": comp_records
         }
         last_comp_json = f"comparisons/comp_{season}_R{round_num}.json"
         with open(last_comp_json, 'w', encoding='utf-8') as f:
             json.dump(comp_data, f, indent=2)
         print(f"Exported comparison JSON: {last_comp_json}")
         
+    if forecast:
+        return {'last_pred_json': last_pred_json}
+    test_df.drop(columns=['is_test']).to_csv(results_path, index=False)
     avg_corr = sum(correlations.values()) / len(correlations) if correlations else 0.0
     print(f"Average Spearman Correlation: {avg_corr:.3f}")
 
