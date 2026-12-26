@@ -28,6 +28,8 @@ for year,rnd in [(2026,4),(2026,23),(2026,2),(2024,1),(2014,2)]:
     for k in ["mae","spearman","exact","podium","grid_mae"]:
         assert np.isclose(metrics[k],expected[k]), (s,k,expected[k],metrics[k])
     print(year,rnd,metrics["mae"],flush=True)
+    full_grid = rows.grid.rank(method="average")
+    assert np.isclose((rows.finish-full_grid).abs().mean(), metrics["grid_mae"])
 app.radio[0].set_value("Mean absolute error").run()
 app.button[0].click().run()
 assert not app.exception,app.exception

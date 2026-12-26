@@ -17,7 +17,7 @@ def score(year, rnd, forecast):
     valid = rows.dropna(subset=["finish"]).copy()
     # Preserve the original forecast positions, including picks that did not start.
     rows["error"] = rows.finish - rows.predicted_rank
-    valid["grid_rank"] = valid.grid.rank(method="average")
+    valid["grid_rank"] = rows.grid.rank(method="average").loc[valid.index]
     metrics = dict(year=year, round=rnd, race=INDEX.loc[(year,rnd),"name"],
                    drivers=len(valid), spearman=spearmanr(valid.finish,valid.predicted_rank).statistic,
                    grid_spearman=spearmanr(valid.finish,valid.grid_rank).statistic,
