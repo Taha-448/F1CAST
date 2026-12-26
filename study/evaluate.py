@@ -88,7 +88,7 @@ def evaluate():
     risk = pd.DataFrame(rows, columns=["model","ROC-AUC","PR-AUC","F1","threshold","AP"])
     print(risk)
     risk.to_csv(OUT / "dnf.csv", index=False)
-    predictions.to_csv(OUT / "predictions.csv", index=False)
+    predictions.to_csv(OUT / "predictions.csv", index=False, float_format="%.9g")
 
 
 if __name__ == "__main__":
