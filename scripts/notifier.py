@@ -14,7 +14,7 @@ import urllib.error
 RESEND_API_KEY = os.getenv('RESEND_API_KEY')
 NOTIFICATION_EMAIL = os.getenv('NOTIFICATION_EMAIL')
 if not NOTIFICATION_EMAIL or not NOTIFICATION_EMAIL.strip():
-    NOTIFICATION_EMAIL = 'subscribers@f1cast.com'
+    NOTIFICATION_EMAIL = None
 
 SENDER_EMAIL = os.getenv('SENDER_EMAIL')
 if not SENDER_EMAIL or not SENDER_EMAIL.strip():
@@ -25,6 +25,9 @@ def send_email(subject, html_content, recipient=None):
         recipient = NOTIFICATION_EMAIL
 
     api_key = os.getenv('RESEND_API_KEY')
+    if not recipient:
+        print('[NOTIFIER] No recipient configured. Skipping delivery.')
+        return False
     if not api_key:
         print("[NOTIFIER NOTICE] RESEND_API_KEY environment variable is not configured.")
         print(f"[NOTIFIER DRY-RUN] Would send email '{subject}' to '{recipient}'.")

@@ -13,10 +13,19 @@ import pandas as pd
 from engineer import build_features
 from main import run_pipeline
 import notifier
+import ingestor
 import state
 
 
 def check():
+    schedule = pd.DataFrame(dict(EventFormat=['conventional'] * 2, RoundNumber=[1, 2],
+                                 Session5DateUtc=['2001-01-01', '2099-01-01'], EventName=['Old', 'Next']))
+    with patch.object(ingestor.fastf1, 'get_event_schedule', return_value=schedule), \
+         patch.object(ingestor.fastf1, 'get_session') as get_session, \
+         patch.object(ingestor, 'get_upcoming_grid_from_ergast', return_value=None):
+        get_session.return_value.results = pd.DataFrame()
+        ingestor.get_upcoming_race_grid(year=2026)
+        get_session.assert_called_once_with(2026, 2, 'Q')
     build_features(root / "data/raw/pro_f1_raw.parquet")
     df = pd.read_parquet("data/engineered/pro_f1_engineered.parquet")
     teams = df.groupby(["Season", "Round", "Team"])

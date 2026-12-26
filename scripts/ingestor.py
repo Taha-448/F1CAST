@@ -90,6 +90,11 @@ def run_ingestion(start_year=2018, end_year=None, force_refresh=False):
                     print(f"No results found for {year} R{round_num} ({event['EventName']}). Skipping.")
                     continue
 
+                # FastF1 can publish a starting list before any race has been run.
+                positions = pd.to_numeric(results["ClassifiedPosition"], errors="coerce")
+                if not positions.eq(1).any() or not pd.to_numeric(results["Laps"], errors="coerce").gt(0).any():
+                    print(f"Race {year} R{round_num} has no winner or lap data yet.")
+                    continue
                 weather = session.weather_data
                 is_sprint = 1 if 'Sprint' in str(event.get('EventFormat', '')) else 0
                 
@@ -272,6 +277,11 @@ def get_upcoming_race_grid(year=None, round_num=None):
         
         for _, evt in race_events.iterrows():
             r_num = int(evt['RoundNumber'])
+            start = pd.to_datetime(evt.get('Session5DateUtc'), utc=True, errors='coerce')
+            if pd.isna(start):
+                start = pd.to_datetime(evt.get('EventDate'), utc=True, errors='coerce')
+            if pd.isna(start) or start <= pd.Timestamp.now(tz='UTC'):
+                continue
             if r_num not in existing_rounds:
                 target_event = evt
                 round_num = r_num
@@ -295,6 +305,8 @@ def get_upcoming_race_grid(year=None, round_num=None):
         q_results = session_q.results
         if q_results is None or q_results.empty:
             print(f"[INGESTOR WARNING] Qualifying results not available yet for {year} R{round_num}.")
+            return get_upcoming_grid_from_ergast(year, round_num, target_event)
+        if pd.to_numeric(q_results["Position"], errors="coerce").notna().sum() < 2:
             return None
 
         weather = session_q.weather_data
