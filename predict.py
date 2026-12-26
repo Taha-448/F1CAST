@@ -78,22 +78,63 @@ def split(frame, year, rnd):
     return df.loc[~target].reset_index(drop=True), df.loc[target].reset_index(drop=True)
 
 
-def predict(year, rnd, *, frame=None):
+ORIGINAL = "Original XGBoost"
+RANKINGS = ("XGBoost Delta", "XGBoost", "Random Forest Delta", "Random Forest",
+            "Ridge Delta", "Ridge", "XGBoost Ranker", "Two-stage Ranker",
+            "Starting Grid", ORIGINAL)
+
+
+def ranking_option(name, year):
+    # A validation season is only usable once the whole season is over.
+    scores = pd.read_csv(DATA / "lab" / "tuning.csv")
+    past = scores[(scores.model == name) & (scores.validation < year)]
+    return 0 if past.empty else int(past.groupby("option").score.mean().idxmax())
+
+
+def expanded_scores(train, field, model):
+    from study import lab
+
+    data = lab.enrich(pd.concat([train, field], ignore_index=True))
+    # Enrichment sorts by race and driver. Restore entrant order before assigning scores.
+    past = data.iloc[:len(train)]
+    target = data.iloc[len(train):].set_index("driver").loc[field.driver].reset_index()
+    x, v, _ = lab.encode(past, target)
+    name = model.removesuffix(" Delta").replace("Random Forest", "Random forest")
+    if name in ("XGBoost Ranker", "Two-stage Ranker"):
+        name = "Ranker"
+    option = ranking_option(name, int(field.year.iloc[0]))
+    if model == "Two-stage Ranker":
+        return lab.stacked(past, x, target, v, {"Ranker": option})
+    delta = model.endswith(" Delta")
+    scores = lab.fit(name, option, past, x, delta=delta).predict(v)
+    if name == "Ranker":
+        return -scores
+    return scores + target.grid.to_numpy() if delta else scores
+
+
+def predict(year, rnd, *, frame=None, model=ORIGINAL):
     """No model, preprocessing state or predictions are reused between requests."""
+    if model not in RANKINGS:
+        raise ValueError(f"Unknown ranking model: {model}")
     if frame is None:
         frame = load_through(year, rnd)
     train, field = split(frame, year, rnd)
     x, xt = encode(train, field)
-    reg = XGBRegressor(**BOOST).fit(x, train.finish)
+    if model == ORIGINAL:
+        scores = XGBRegressor(**BOOST).fit(x, train.finish).predict(xt)
+    elif model == "Starting Grid":
+        scores = field.grid.to_numpy()
+    else:
+        scores = expanded_scores(train, field, model)
     clf = XGBClassifier(**BOOST).fit(x, train.dnf)
     result = field[["code", "driver", "team", "grid"]].copy()
-    result["predicted_rank"] = pd.Series(reg.predict(xt)).rank(method="first").astype(int)
+    result["predicted_rank"] = pd.Series(scores).rank(method="first").astype(int)
     result["dnf_probability"] = clf.predict_proba(xt)[:, 1]
     result = result.sort_values("predicted_rank").reset_index(drop=True)
     result["grid"] = result.grid.astype(int)
     races = train[RACE].drop_duplicates()
     last_year, last_round = map(int, races.iloc[-1])
-    summary = dict(year=year, round=rnd, name=INDEX.loc[(year,rnd),"name"],
+    summary = dict(model=model, year=year, round=rnd, name=INDEX.loc[(year,rnd),"name"],
                    date=INDEX.loc[(year,rnd),"date"], training_races=len(races),
                    season_races=int((races.year == year).sum()), training_rows=len(train),
                    last_year=last_year, last_round=last_round)

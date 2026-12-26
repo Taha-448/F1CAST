@@ -112,7 +112,7 @@ def tune(train):
 def stacked(train,x,test,v,opts):
     # The first two seasons warm up the classifier. Each later season is unseen at scoring.
     prob = np.full(len(train),np.nan)
-    for year in range(2016,2024):
+    for year in sorted(train.loc[train.year >= 2016, "year"].unique()):
         past = train[train.year<year]
         valid = train[train.year==year]
         a,b,_ = encode(past,valid)

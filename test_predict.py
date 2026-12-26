@@ -35,6 +35,21 @@ class SelectorTests(unittest.TestCase):
         _, changed = predict(2026, 4, frame=raw)
         pd.testing.assert_frame_equal(baseline, changed, check_exact=True)
 
+        for model in ("XGBoost Delta", "Two-stage Ranker"):
+            _, ref = predict(2026, 4, model=model)
+            _, actual = predict(2026, 4, frame=raw, model=model)
+            pd.testing.assert_frame_equal(ref, actual, check_exact=True)
+
+    def test_tuning_cutoff(self):
+        from predict import ranking_option
+        from unittest.mock import patch
+        scores = pd.DataFrame(dict(model=["Ridge"]*4, validation=[2020,2020,2021,2021],
+                                   option=[0,1,0,1], score=[.1,.2,.9,.1]))
+        with patch("predict.pd.read_csv", return_value=scores):
+            self.assertEqual(ranking_option("Ridge", 2020), 0)
+            self.assertEqual(ranking_option("Ridge", 2021), 1)
+            self.assertEqual(ranking_option("Ridge", 2022), 0)
+
     def test_previous_round_contributes(self):
         raw = load_through(2026, 4)
         self.assertTrue(raw.loc[(raw.year == 2026) & (raw["round"] == 4), RESULT].isna().all().all())
