@@ -1,7 +1,10 @@
 """Assemble the frozen study cohort separately from the daily live system."""
 import numpy as np
 import pandas as pd
-from download import csv, api, calendar
+if __package__:
+    from .download import csv, api, calendar
+else:
+    from download import csv, api, calendar
 
 RACE = ["year", "round"]
 KEY = RACE + ["driver"]
@@ -21,26 +24,27 @@ def historical():
     return results.rename(columns=dict(driverRef="driver", constructorRef="team", positionOrder="finish"))[COLUMNS]
 
 
-def recent():
+def recent(year=2025, rounds=range(1, 25)):
     q, stops, standing = {}, {}, {}
-    for race in api("qualifying"):
+    for race in api("qualifying", year):
         for row in race["QualifyingResults"]:
             q[int(race["round"]), row["Driver"]["driverId"]] = row.get("Q1")
-    for n in range(1, 25):
-        for race in api(f"{n}/pitstops"):
+    for n in rounds:
+        print("Collecting", year, n, flush=True)
+        for race in api(f"{n}/pitstops", year):
             for row in race["PitStops"]:
                 key = n, row["driverId"]
                 stops[key] = stops.get(key, 0) + 1
-        for table in api(f"{n}/driverstandings"):
+        for table in api(f"{n}/driverstandings", year):
             for row in table["DriverStandings"]:
                 standing[n, row["Driver"]["driverId"]] = int(row.get("position", 23))
     rows = []
-    for race in api("results"):
+    for race in api("results", year):
         n = int(race["round"])
         for row in race["Results"]:
             driver = row["Driver"]
             key = n, driver["driverId"]
-            rows.append([2025, *key, driver["code"], row["Constructor"]["constructorId"],
+            rows.append([year, *key, driver["code"], row["Constructor"]["constructorId"],
                          int(row["grid"]), int(row["position"]), row["status"], int(row["laps"]),
                          q.get(key), stops.get(key, 0), standing.get(key)])
     return pd.DataFrame(rows, columns=COLUMNS)
@@ -69,12 +73,24 @@ def build():
     assert df.groupby("year")["round"].nunique().tolist() == [19,19,21,20,21,21,17,22,22,22,24,24]
     assert df[["temp","wind","precip"]].notna().all().all()
     assert (pd.to_datetime(df.date) - pd.to_datetime(df.weather_day)).dt.days.eq(2).all()
+    df = make_features(eligible(df))
+    df.to_parquet("study/merged.parquet", index=False)
+    print(df.groupby(df.year > 2023).dnf.agg(["size","sum","mean"]), df.gap.describe())
+
+
+def eligible(df):
+    """Call only on the completed history, never to choose the prediction field."""
     # Exclude withdrawals, failures to start and administrative exclusions from both tasks.
     exclude = df.status.str.contains("withdr|disqualified|did not|excluded|non.qual|illness|injur|107%", case=False)
-    print("Excluded", df.status[exclude].value_counts())
     df = df[~exclude].copy()
     df["dnf"] = (~df.status.str.fullmatch(r"Finished|\+\d+ Laps?|Lapped",case=False)).astype(int)
     df["finish"] = df.groupby(RACE).finish.rank(method="dense").astype(int)
+    return df
+
+
+def make_features(df):
+    """Input can end with an unlabeled field. Shift all outcome-based history."""
+    df = df.sort_values(KEY).reset_index(drop=True)
     df["grid"] = df.grid.mask(df.grid <= 0, 23)
     seconds = pd.to_timedelta("00:" + df.q1, errors="coerce").dt.total_seconds()
     df["gap"] = seconds - seconds.groupby([df.year,df["round"]]).transform("min")
@@ -87,8 +103,7 @@ def build():
     for col in ["team_form","team_risk"]:
         team[col] = team.groupby("team")[col].transform(lambda s: s.shift().rolling(5,min_periods=1).mean())
     df = df.merge(team, on=RACE + ["team"], validate="m:1")
-    df.to_parquet("study/merged.parquet", index=False)
-    print(df.groupby(df.year > 2023).dnf.agg(["size","sum","mean"]), df.gap.describe())
+    return df
 
 
 if __name__ == "__main__":

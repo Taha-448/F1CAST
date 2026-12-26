@@ -7,8 +7,7 @@ import zipfile
 import pandas as pd
 import requests
 
-CACHE = Path("cache")
-CACHE.mkdir(exist_ok=True)
+CACHE = Path(__file__).resolve().parents[1] / "cache"
 ARCHIVE = CACHE / "ergast.zip"
 URL = "https://www.kaggle.com/api/v1/datasets/download/rohanrao/formula-1-world-championship-1950-2020"
 
@@ -19,6 +18,7 @@ def csv(name):
 
 
 def get(name, url, params):
+    CACHE.mkdir(exist_ok=True)
     path = CACHE / (name + ".json")
     if not path.exists():
         for attempt in range(5):
@@ -37,11 +37,12 @@ def get(name, url, params):
     return json.loads(path.read_text())
 
 
-def api(endpoint):
+def api(endpoint, year=2025):
     offset = 0
     while True:
-        page = get(endpoint.replace('/', '-') + str(offset),
-                   f"https://api.jolpi.ca/ergast/f1/2025/{endpoint}.json",
+        prefix = "" if year == 2025 else f"{year}-"
+        page = get(prefix + endpoint.replace('/', '-') + str(offset),
+                   f"https://api.jolpi.ca/ergast/f1/{year}/{endpoint}.json",
                    dict(limit=100, offset=offset))["MRData"]
         yield from (page["StandingsTable"]["StandingsLists"] if "StandingsTable" in page else page["RaceTable"]["Races"])
         offset += int(page["limit"])
@@ -76,6 +77,7 @@ def weather():
 
 if __name__ == "__main__":
     import sys
+    CACHE.mkdir(exist_ok=True)
     if not ARCHIVE.exists():
         response = requests.get(URL, timeout=120)
         response.raise_for_status()
