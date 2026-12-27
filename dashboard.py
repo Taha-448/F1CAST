@@ -15,7 +15,7 @@ header[data-testid="stHeader"] {background:transparent;height:2rem}
 [data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {padding:0 .85rem}
 .bar,.brand {height:2.8rem;display:flex;align-items:center;border-bottom:1px solid #d6d6d6}
 button[aria-label^="Download as CSV"],button[title="Download as CSV"] {display:none!important}
-[data-testid="stSidebar"] [role="radiogroup"] {gap:.35rem}
+[data-testid="stSidebar"] [role="radiogroup"] {gap:.35rem;padding-top:.75rem}
 [data-testid="stSidebar"] [role="radiogroup"] label {padding:.6rem .75rem;border-radius:2px;width:100%}
 [data-testid="stSidebar"] [role="radiogroup"] label:hover {background:#e4e4e4}
 [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked){background:#d8d8d8;font-weight:700}

@@ -16,6 +16,8 @@ def finish(fig, height, **options):
                       hoverlabel=dict(bgcolor="#303030"), **options)
     fig.update_xaxes(gridcolor=GRID, zerolinecolor="#aaaaaa", automargin=True)
     fig.update_yaxes(gridcolor=GRID, zerolinecolor="#aaaaaa", automargin=True)
+    if any(trace.type == "bar" and trace.orientation == "h" for trace in fig.data):
+        fig.update_yaxes(ticklabelstandoff=10)
     return fig
 
 
@@ -40,8 +42,11 @@ def scatter(rows):
         mode="markers+text", textposition="top center", textfont_size=10,
         marker=dict(size=10,color=[severity(e) for e in group.error]),
         hovertemplate="%{text}<br>Actual P%{x} · Predicted P%{y}<extra></extra>")
-    fig.update_xaxes(title="Actual position",range=[0,n+1],dtick=2,tick0=1)
-    fig.update_yaxes(title="Predicted position",range=[n+1,-.5],dtick=2,tick0=1)
+    fig.update_xaxes(title="Actual position",range=[0,n+1],dtick=2,tick0=1,
+                     side="bottom",showline=True,linecolor=SILVER,zeroline=False)
+    # Rank 1 belongs at the top. Draw the frame at the edges, not through rank zero.
+    fig.update_yaxes(title="Predicted position",range=[n+1,-.5],dtick=2,tick0=1,
+                     side="left",showline=True,linecolor=SILVER,zeroline=False)
     return finish(fig,525,showlegend=False)
 
 
