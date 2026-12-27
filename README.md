@@ -25,7 +25,7 @@ We trained on 4,122 driver entries from 2014–2023 and tested on 945 entries ac
 | Race Predictor and Race Analysis | Refit on all eligible earlier races, including earlier rounds of 2026 for a 2026 selection. The ranking dropdown defaults to XGBoost Delta. Displayed DNF probabilities come from the original XGBoost classifier. |
 | Season Analysis | 274 saved replays using Original XGBoost, each with its own training cutoff. Changing the race model leaves these results unchanged. |
 
-The [final report](study/EXPERIMENTS.md) contains the comparison tables, metric definitions, limitations and reproduction instructions. The [editable presentation](submission/F1CAST-slides.pptx) includes speaker notes and sources. The [PDF slides](submission/F1CAST-slides.pdf) show the same 11 slides. The [4 minute 12 second video](submission/F1CAST-walkthrough.mp4) shows the code in VS Code, a live dashboard replay and the model comparisons. It includes on-screen captions and a [timestamped transcript](submission/transcript.md). Export future slide revisions from PowerPoint. The legacy renderer in `submission/render.py` would overwrite the current submission files with earlier materials.
+The [final report](study/EXPERIMENTS.md) contains the comparison tables, metric definitions, limitations and reproduction instructions. The course ZIP includes this project and all three data sources in the F1CAST folder. The editable slides and the 4 minute 12 second captioned walkthrough are beside that folder.
 
 ## Open the Streamlit dashboard
 
@@ -106,7 +106,7 @@ The [GitHub Actions workflow](.github/workflows/f1_automation.yml) runs daily at
 
 1. Once qualifying data is available, the [pipeline](scripts/run_pipeline.py) saves a forecast under `predictions/` and attempts a pre-race email.
 2. After results arrive, it compares matching drivers against the stored forecast. Reports without a stored forecast are retrospective. Comparisons go under `comparisons/`.
-3. The workflow commits updated data, forecasts, comparisons and [dispatch state](state.json). The state tracks previously sent rounds.
+3. The workflow commits updated data, forecasts, comparisons and dispatch state in `state.json`. The state tracks previously sent rounds.
 
 Configure `RESEND_API_KEY`, `NOTIFICATION_EMAIL` and optionally `SENDER_EMAIL` in GitHub Actions secrets. Use `python test_live.py` in the study environment for a mocked delivery test. Running the actual pipeline can send email and update state.
 
