@@ -7,6 +7,8 @@ from predict import DATA, INDEX, RANKINGS, ORIGINAL
 app = AppTest.from_file("dashboard.py", default_timeout=90)
 def check():
     app.run()
+    assert not app.get("download_button")
+    assert not any(getattr(w, "help", "") for w in app.selectbox)
     assert not app.exception, [e.value for e in app.exception]
 
 def page(label):
@@ -79,4 +81,3 @@ assert len(app.get("plotly_chart"))==5
 page("Race Predictor")
 assert app.session_state["selection"] == (2014,2)
 print("All seven dashboard views passed.")
-

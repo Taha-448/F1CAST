@@ -45,7 +45,7 @@ Choose direct or Delta versions of XGBoost, Random Forest or Ridge, either ranke
 - **Model Insights** covers feature importance, ablations and learning curves.
 - **Error Analysis** breaks down results by rain and retirements and shows classifier diagnostics.
 
-Use the CSV buttons to save tables or hover over a Plotly chart and select the camera icon for a PNG. Local predictions also write to `logs/selected/YYYY_RNN.csv`. The dashboard never dispatches notifications.
+Local predictions write to `logs/selected/YYYY_RNN.csv`. The dashboard never dispatches notifications.
 
 ### Dashboard setup on another Windows computer
 

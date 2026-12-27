@@ -50,7 +50,7 @@ def errors(rows):
     limit = max(2,d.error.abs().max()+2)
     fig = go.Figure(go.Bar(x=d.error,y=d.code,orientation="h",
         marker_color=[severity(v) for v in d.error], text=[f"{int(v):+d}" if v else "" for v in d.error],
-        textposition="outside",hovertemplate="%{y} · %{x:+d} places<extra></extra>"))
+        textposition="outside",cliponaxis=False,hovertemplate="%{y} · %{x:+d} places<extra></extra>"))
     hits = d[d.error==0]
     fig.add_scatter(x=hits.error,y=hits.code,mode="markers",marker=dict(size=9,color=severity(0)),
                     hovertemplate="%{y} · Exact<extra></extra>")

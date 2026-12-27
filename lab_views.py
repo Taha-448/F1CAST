@@ -1,5 +1,4 @@
 """Academic views consume frozen reports only. No training, no network access."""
-import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
@@ -21,11 +20,8 @@ def plot(fig,key,height=390):
         config={"displaylogo":False,"toImageButtonOptions":{"scale":2,"filename":"F1CAST-"+key}})
 
 
-def table(df,key,show=True):
-    if show:
-        st.dataframe(df.round(4),width="stretch",hide_index=True)
-    st.download_button("Download CSV",df.to_csv(index=False).encode("utf-8-sig"),
-        file_name=f"F1CAST-{key}.csv",key="dl-"+key,on_click="ignore")
+def table(df):
+    st.dataframe(df.round(4),width="stretch",hide_index=True)
 
 
 def bars(df,x,y,key,small=False):
@@ -52,17 +48,15 @@ def line(x,series,key,xlabel,ylabel):
 def compare():
     version = st.radio("Experiment",["Expanded study","Original benchmark"],horizontal=True)
     expanded = version.startswith("Expanded")
-    st.caption("2014–2023 training  /  2024–2025 test  /  48 races  /  945 drivers’ results. "
-               "These models use a fixed training cutoff. The race predictor refits for each event.")
     pos = read("position") if expanded else pd.read_csv(DATA/"ranking.csv")
     dnf = read("classification") if expanded else pd.read_csv(DATA/"dnf.csv")
-    st.subheader("Finishing order")
+    st.subheader("Finishing order", anchor=False)
     metric = st.selectbox("Compare ranking models by",list(pos.columns[1:]))
     st.caption("Lower is better for MAE. All other ranking scores are higher-is-better. "
                "Winner, podium, exact, within-range and top-five scores are fractions.")
     bars(pos,"model",metric,"ranking",metric=="MAE")
-    table(pos,"ranking")
-    st.subheader("Retirement risk")
+    table(pos)
+    st.subheader("Retirement risk", anchor=False)
     if expanded:
         method = st.radio("Threshold",["Validation","Default"],horizontal=True)
         dnf = dnf[dnf.method==method]
@@ -71,86 +65,77 @@ def compare():
     metric = st.selectbox("Compare classifiers by",[c for c in dnf if c not in
         ("model","method","threshold","TP","TN","FP","FN")])
     bars(dnf,"model",metric,"dnf",metric=="Brier")
-    table(dnf,"dnf")
+    table(dnf)
     st.caption("Lower Brier scores indicate better probability forecasts. Higher discrimination scores are better.")
     if expanded:
-        st.subheader("Chronological tuning")
+        st.subheader("Chronological tuning", anchor=False)
         folds = read("tuning")
         chosen = st.selectbox("Model family",folds.model.unique())
         subset = folds[folds.model==chosen]
         summary = subset.groupby(["option","metric","parameters"],as_index=False).score.mean()
-        st.write(f"Selected option {summary.loc[summary.score.idxmax(),'option']} by mean {subset.metric.iloc[0]} over four later seasons.")
         line([2020,2021,2022,2023],{f"Option {k}":v.score for k,v in subset.groupby("option")},
              "tuning","Validation season",subset.metric.iloc[0])
         st.dataframe(summary,hide_index=True)
-        table(folds,"tuning",False)
 
 
 def explore():
     df = pd.read_parquet(LAB/"features.parquet")
     annual = df.groupby("year").agg(races=("round","nunique"),drivers=("driver","size"),rate=("dnf","mean"))
-    st.caption("2014–2025  /  Academic dataset after eligibility filters. Model inputs use earlier race history.")
     for col,label,value in zip(st.columns(4),["Driver results","Grands Prix","Retirements","DNF rate"],
             [f"{len(df):,}",annual.races.sum(),df.dnf.sum(),f"{df.dnf.mean():.1%}"]):
         col.metric(label,value)
     a,b = st.columns(2)
     with a:
-        st.subheader("Races by season")
+        st.subheader("Races by season", anchor=False)
         plot(go.Figure(go.Bar(x=annual.index,y=annual.races,marker_color=WHITE)),"races",305)
     with b:
-        st.subheader("Retirement rate")
+        st.subheader("Retirement rate", anchor=False)
         plot(go.Figure(go.Scatter(x=annual.index,y=annual.rate,line_color=WHITE)).update_yaxes(tickformat=".0%"),"rates",305)
+    driver = st.selectbox("Driver",["All drivers"]+sorted(df.driver.unique()))
+    sub = df if driver=="All drivers" else df[df.driver==driver]
     a,b = st.columns(2)
     with a:
-        st.subheader("Starting grid and finish")
-        plot(go.Figure(go.Histogram2d(x=df.grid,y=df.finish,colorscale=["#222","#fff"],
+        st.subheader("Grid vs finish", anchor=False)
+        plot(go.Figure(go.Histogram2d(x=sub.grid,y=sub.finish,colorscale=["#222","#fff"],
             xbins=dict(size=1),ybins=dict(size=1),colorbar_title="Count")).update_layout(
             xaxis_title="Grid (23 = unknown or pit)",yaxis_title="Finish",yaxis_autorange="reversed"),"grid")
     with b:
-        st.subheader("Finish distribution")
-        driver = st.selectbox("Driver",["All drivers"]+sorted(df.driver.unique()))
-        sub = df if driver=="All drivers" else df[df.driver==driver]
+        st.subheader("Finish distribution", anchor=False)
         plot(go.Figure(go.Histogram(x=sub.finish,xbins=dict(size=1),marker_color=WHITE)).update_layout(
-             xaxis_title="Finish",yaxis_title="Entries"),"distribution",295)
-    st.subheader("Class balance")
+             xaxis_title="Finish",yaxis_title="Entries"),"distribution")
+    st.subheader("Class balance", anchor=False)
     plot(go.Figure(go.Bar(x=["Finished","Retired"],y=[len(df)-df.dnf.sum(),df.dnf.sum()],
          text=[len(df)-df.dnf.sum(),df.dnf.sum()],textposition="inside",marker_color=[WHITE,GRAY])),"balance",235)
-    st.subheader("Pre-race weather")
+    st.subheader("Pre-race weather", anchor=False)
     weather = st.selectbox("Daily variable",["temp","precip","wind","humidity"])
     plot(go.Figure(go.Histogram(x=df.drop_duplicates(["year","round"])[weather],marker_color=WHITE))
          .update_layout(xaxis_title={"temp":"Temperature (°C)","precip":"Rain (mm)","wind":"Wind (km/h)",
          "humidity":"Humidity (%)"}[weather],yaxis_title="Races"),"weather",275)
-    st.subheader("Dataset joins and missing values")
-    raw = pd.read_parquet(DATA/"merged.parquet")
-    ff = raw[raw.year>=2018]
-    st.write(f"FastF1 lap coverage from 2018: {ff.LapsCompleted.notna().mean():.1%}. "
-             f"Recorded Q1 times: {raw.q1.notna().mean():.1%}. Weather: {df.humidity.notna().mean():.1%}. "
-             "Earlier seasons use Ergast laps. New drivers can lack history.")
+    st.subheader("Missing values", anchor=False)
     coverage = read("coverage")
     bars(coverage[coverage.missing>0],"feature","missing","missing")
-    table(coverage,"coverage")
-    st.subheader("Feature correlations")
+    table(coverage)
+    st.subheader("Feature correlations", anchor=False)
     cols = st.multiselect("Numeric fields",df.select_dtypes("number").columns.tolist(),
         default=["grid","gap","form","team_form","prior_standing","risk_history","temp","finish","dnf"],max_selections=16)
     if len(cols)>=2:
         corr = df[cols].corr(method="spearman")
         plot(go.Figure(go.Heatmap(x=cols,y=cols,z=corr.values,zmin=-1,zmax=1,
               colorscale=["#151515","#777","#fff"],texttemplate="%{z:.2f}")),"correlation",520)
-    st.caption("Spearman correlations are descriptive. Finish and DNF are targets, never predictor inputs.")
+    st.caption("Spearman correlations range from −1 to +1.")
 
 
 def insights():
-    st.subheader("Feature importance")
+    st.subheader("Feature importance", anchor=False)
     fi = read("importance")
     a,b = st.columns(2)
     model = a.selectbox("Estimator",fi.model.unique())
     metric = b.selectbox("Importance measure",["permutation","impurity_or_gain"])
     st.caption("Permutation measures the mean score drop over five shuffles. Ranking uses Spearman and DNF uses "
-               "average precision. Native importance uses tree impurity or XGBoost gain. Neither proves causation.")
+               "average precision. Native importance uses tree impurity or XGBoost gain.")
     selected = fi[fi.model==model]
     bars(selected.nlargest(15,metric),"feature",metric,"importance")
-    table(selected,"importance",False)
-    st.subheader("Feature ablation")
+    st.subheader("Feature ablation", anchor=False)
     ab = read("ablation")
     mode = st.radio("Change to the feature set",["Add","Remove"],horizontal=True)
     family = st.selectbox("Ablation metric",["Spearman","MAE","NDCG","ROC_AUC","AP"])
@@ -162,19 +147,19 @@ def insights():
     fig.add_hline(y=reference,line_dash="dot",line_color=GRAY)
     plot(fig,"ablation")
     st.caption(f"Full model reference (dotted line) = {reference:.4f}.")
-    table(subset,"ablation")
-    st.subheader("Learning curves")
+    table(subset)
+    st.subheader("Learning curves", anchor=False)
     learn = read("learning")
-    st.caption("All training windows end in 2022. Validation is always 2023. Older history may also reflect different regulations.")
+    st.caption("Training ends in 2022. Validation uses 2023.")
     for col,key in zip(st.columns(2),["Spearman","AP"]):
         with col:
             line(learn.rows.unique(),{split:v[key] for split,v in learn.groupby("split")},
                  "learning-"+key,"Training entries",key)
-    table(learn,"learning")
+    table(learn)
 
 
 def errors():
-    st.subheader("Performance by race condition")
+    st.subheader("Performance by race condition", anchor=False)
     slices = read("slices")
     field = st.selectbox("Race metric",["Spearman","MAE","Winner","Podium","NDCG10","Exact","Within3","Top5"])
     pair = st.radio("Group by",["Rainfall","Retirements"],horizontal=True)
@@ -183,11 +168,10 @@ def errors():
     for label,color in zip(labels,[WHITE,GRAY]):
         data = slices[slices.condition==label]
         fig.add_bar(x=data.model,y=data[field],marker_color=color,name=f"{label} · {data.races.iloc[0]} races")
-    st.caption("Wet means FastF1 detected race-session rain. High DNF means four or more retirements. "
-               "Both groupings use outcomes only after prediction. Small samples limit conclusions.")
+    st.caption("Wet means rain during the race." if pair=="Rainfall" else "High DNF means four or more retirements.")
     plot(fig.update_layout(legend=dict(orientation="h",y=1.15)),"conditions",465)
-    table(slices[slices.condition.isin(labels)],"slices")
-    st.subheader("DNF classification")
+    table(slices[slices.condition.isin(labels)])
+    st.subheader("DNF classification", anchor=False)
     scores = read("classification")
     a,b = st.columns(2)
     name = a.selectbox("Classifier",scores.model.unique())
@@ -199,31 +183,29 @@ def errors():
         col.metric(k,f"{r[k]:.3f}")
     a,b = st.columns(2)
     with a:
-        st.subheader(f"Confusion matrix at {r.threshold:.2f}")
+        st.subheader(f"Confusion matrix at {r.threshold:.2f}", anchor=False)
         z = [[r.TN,r.FP],[r.FN,r.TP]]
         plot(go.Figure(go.Heatmap(z=z,x=["Predict finish","Predict DNF"],y=["Finished","Retired"],
              texttemplate="%{z}",textfont_size=22,colorscale=["#353535","#fafafa"],showscale=False))
              .update_yaxes(autorange="reversed"),"confusion",320)
     with b:
-        st.subheader("Probability calibration")
+        st.subheader("Probability calibration", anchor=False)
         observed,estimated = calibration_curve(y,prob,n_bins=10,strategy="quantile")
         fig = go.Figure(go.Scatter(x=estimated,y=observed,line_color=WHITE))
         fig.add_shape(type="line",x0=0,y0=0,x1=1,y1=1,line=dict(color=GRAY,dash="dot"))
         plot(fig.update_layout(xaxis_title="Mean predicted risk",yaxis_title="Observed rate"),"calibration",320)
-    st.caption(f"Calibration groups predictions by risk. Perfect forecasts follow the diagonal. "
-               f"A constant training prevalence forecast has Brier score {sk.brier_score_loss(y,np.full(len(y),722/4122)):.3f}.")
+    st.caption("The diagonal marks perfect calibration.")
     fpr,tpr,_ = sk.roc_curve(y,prob)
     precision,recall,_ = sk.precision_recall_curve(y,prob)
     a,b = st.columns(2)
     with a:
-        st.subheader(f"ROC curve · AUC {r.ROC_AUC:.3f}")
+        st.subheader(f"ROC curve · AUC {r.ROC_AUC:.3f}", anchor=False)
         fig = go.Figure(go.Scatter(x=fpr,y=tpr,mode="lines",line_color=WHITE))
         fig.add_shape(type="line",x0=0,y0=0,x1=1,y1=1,line=dict(color=GRAY,dash="dot"))
         plot(fig.update_layout(xaxis_title="False positive rate",yaxis_title="True positive rate"),"roc",340)
     with b:
-        st.subheader(f"Precision–recall · AUC {r.PR_AUC:.3f}")
+        st.subheader(f"Precision–recall · AUC {r.PR_AUC:.3f}", anchor=False)
         fig = go.Figure(go.Scatter(x=recall,y=precision,mode="lines",line_color=WHITE))
         fig.add_hline(y=y.mean(),line_dash="dot",line_color=GRAY)
         plot(fig.update_layout(xaxis_title="Recall",yaxis_title="Precision"),"pr",340)
-    table(scores[scores.model==name],"thresholds")
-
+    table(scores[scores.model==name])
