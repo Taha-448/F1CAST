@@ -1,17 +1,121 @@
-# F1CAST walkthrough
+# F1CAST video transcript
 
-**1**  Can machine learning beat the starting grid at predicting a Formula One race? We tested two questions. Where will each driver finish? And how likely are they to retire before the end? We compared nine approaches on two complete seasons.
+Muhammad Hassaan Nadeem (506382) and Muhammad Taha Anjum (511890)
 
-**2**  We used Ergast and Jolpica to build one record per driver per race, including Q one times, pit stops and standings. Fast F one adds circuit locations and completed laps from twenty eighteen onward. We joined Open Meteo weather by circuit and date. To avoid using race day conditions, we used weather from two days earlier.
+The video shows the code running in VS Code and the local Streamlit dashboard. The captions below match the silent recording.
 
-**3**  Here is the feature builder. The weather merge expects many drivers for one weather record. For each driver, shift moves the current result out of the rolling window. We average up to five earlier starts. We also aggregate teammates before shifting, so neither driver sees the other driver's result from the same race.
+## 00:00  F1CAST
 
-**4**  In evaluate dot py, the first ten seasons supply training data. The final two are held out. The encoder learns imputations and scaling on training rows, then transforms the test rows. The ranker receives the number of drivers in each race so it learns which drivers to compare. Results from earlier races update form, but model weights stay fixed.
+Can we predict the finishing order better than the starting grid? We also estimate each driver’s chance of failing to finish (DNF).
 
-**5**  Each race gets equal weight. Higher Spearman correlation means the predicted order tracks the result more closely. X G Boost scores point seven one three, compared with point seven zero four for the grid. Mean absolute error stays close to three positions for both. The grid actually recovers more podium drivers, about seventy two percent.
+## 00:08  Race data
 
-**6**  The bars show each race separately. Above zero, X G Boost does better. Below zero, the grid does better. Almost all of the average gain came in twenty twenty four. The grid had a slight edge the next season, so the evidence for a consistent improvement is weak.
+Ergast and Jolpica supply race results, qualifying times and standings. We match each driver to their race and count their pit stops.
 
-**7**  One hundred of the nine hundred and forty five test entries were retirements. We chose each decision threshold on twenty twenty two and twenty twenty three. X G Boost leads on all three metrics, but its precision recall area is only point one five one. The random forest comes very close on F one score.
+## 00:17  Data merge
 
-**8**  For overall order, we would choose X G Boost, while keeping the grid for podium predictions. For risk, use X G Boost to rank drivers cautiously. At the selected threshold it found eighty eight retirements but raised six hundred and sixty one false alarms. The live email system remains separate. Its archived forecasts let us check future performance against real results.
+FastF1 adds circuit details and completed laps from 2018. We join on season, round and driver code. Ergast adds 79 earlier races.
+
+## 00:25  Weather
+
+Each driver in a race gets the same Open-Meteo weather record. We check that the observation date is two days before the race.
+
+## 00:33  Recent form
+
+We shift each driver’s results by one start before averaging the last five. A driver’s current finish can’t enter their own prediction.
+
+## 00:41  37 inputs
+
+Qualifying gaps capture speed that grid penalties can hide. We also include team reliability, circuit history and weather.
+
+## 00:49  Study design
+
+We train on 4,122 entries from 2014–2023. Every model faces the same test of 945 driver entries across 48 races in 2024 and 2025.
+
+## 00:59  Validation
+
+We try two settings per model across four validation years. For each year, we fit the model using only earlier seasons.
+
+## 01:07  Two targets
+
+The classifier learns who retired. The regressors predict either finishing position or the change from the grid, which we call Delta.
+
+## 01:15  Delta scoring
+
+We add the predicted change to the grid and sort the field. A driver starting eighth with a change of −2 gets a score of six.
+
+## 01:24  Race replays
+
+For a single race, we refit on every earlier Grand Prix in the archive. The filter excludes the selected race and everything after it.
+
+## 01:32  Dashboard code
+
+Changing the race or model runs predict(). Only after the forecast does score() compare it with the actual result.
+
+## 01:40  VS Code test
+
+The terminal checks saved predictions against the reported scores. It verifies 48 races, nine ranking methods and 14 classifier settings.
+
+## 01:51  Run the app
+
+We start Streamlit from the VS Code terminal. The dashboard runs locally and uses the project’s saved data.
+
+## 02:00  Race Predictor
+
+Choose a season, a Grand Prix and a ranking model. XGBoost Delta uses the same 37 inputs as direct XGBoost.
+
+## 02:08  Japan 2026
+
+Round 3 uses Australia and China from 2026, plus the earlier seasons. The predicted podium puts Antonelli first, ahead of Russell and Piastri.
+
+## 02:16  Miami 2026
+
+Switching to round 4 adds Japan’s results. The model now trains on 255 earlier races and picks Antonelli, Verstappen and Leclerc.
+
+## 02:25  Driver results
+
+The table ranks all 22 drivers. The bars show retirement risk from a separate XGBoost classifier that stays the same across ranking choices.
+
+## 02:33  Miami replay
+
+The average error was four places. We picked one of three podium drivers and got two finishing positions exactly right.
+
+## 02:41  Reading errors
+
+Each dot on the diagonal is an exact prediction. Gasly finished 13 places worse than predicted, while Pérez finished seven places better.
+
+## 02:49  Full dataset
+
+The merged study covers 5,067 driver entries in 252 races. The retirement rate varies by season, so we test on later years.
+
+## 02:57  Model comparison
+
+Back on the fixed 2024–2025 test, XGBoost Delta led on Spearman rank correlation at 0.7285. The starting grid scored 0.7036.
+
+## 03:07  Position error
+
+Lower is better. Delta missed by 2.9245 places on average, compared with 2.9617 for Random Forest Delta and 3.0159 for the grid.
+
+## 03:16  Winner picks
+
+The grid still picked 28 of 48 winners, compared with 25 for Delta. It also identified 71.5% of podium drivers, compared with 70.8% for Delta.
+
+## 03:25  Retirement risk
+
+We compared logistic regression, Random Forest, XGBoost and an MLP. Weighted XGBoost ranked risks best, with PR-AUC 0.1786 and ROC-AUC 0.6210.
+
+## 03:35  False alarms
+
+Unweighted XGBoost had the lowest Brier score (0.0958). At a threshold of 0.14, it caught 81 of 100 retirements but also flagged 558 finishers.
+
+## 03:45  Thresholds
+
+At 0.50 the model missed every retirement. The validation threshold raised F1 to 0.219, but only 12.7% of its alerts were correct.
+
+## 03:53  Grid position
+
+Shuffling the starting grid cut direct XGBoost’s rank correlation by 0.284. This helps explain why starting order is such a strong baseline.
+
+## 04:01  Conclusion
+
+We choose XGBoost Delta for the full order and the grid for winner picks. Unweighted XGBoost estimates risk best, but individual alerts are unreliable.

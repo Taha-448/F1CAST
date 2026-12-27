@@ -25,7 +25,7 @@ We trained on 4,122 driver entries from 2014–2023 and tested on 945 entries ac
 | Race Predictor and Race Analysis | Refit on all eligible earlier races, including earlier rounds of 2026 for a 2026 selection. The ranking dropdown defaults to XGBoost Delta. Displayed DNF probabilities come from the original XGBoost classifier. |
 | Season Analysis | 274 saved replays using Original XGBoost, each with its own training cutoff. Changing the race model leaves these results unchanged. |
 
-The [final report](study/EXPERIMENTS.md) contains the comparison tables, metric definitions, limitations and reproduction instructions. The [editable presentation](submission/F1CAST-slides.pptx) includes speaker notes and sources. The [PDF slides](submission/F1CAST-slides.pdf) show the same 11 slides. The earlier video and transcript cover the original benchmark. Export future slide revisions from PowerPoint. The legacy renderer in `submission/render.py` would overwrite the PDF with the earlier slides.
+The [final report](study/EXPERIMENTS.md) contains the comparison tables, metric definitions, limitations and reproduction instructions. The [editable presentation](submission/F1CAST-slides.pptx) includes speaker notes and sources. The [PDF slides](submission/F1CAST-slides.pdf) show the same 11 slides. The [4 minute 12 second video](submission/F1CAST-walkthrough.mp4) shows the code in VS Code, a live dashboard replay and the model comparisons. It includes on-screen captions and a [timestamped transcript](submission/transcript.md). Export future slide revisions from PowerPoint. The legacy renderer in `submission/render.py` would overwrite the current submission files with earlier materials.
 
 ## Open the Streamlit dashboard
 
