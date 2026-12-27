@@ -13,12 +13,19 @@ header[data-testid="stHeader"] {background:transparent;height:2rem}
 [data-testid="stSidebar"] {border-right:1px solid #ccc}
 [data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {padding:1.3rem .85rem}
 [data-testid="stSidebar"] [role="radiogroup"] {gap:.35rem}
-[data-testid="stSidebar"] [role="radiogroup"] label {padding:.6rem .75rem;border-radius:5px;width:100%}
+[data-testid="stSidebar"] [role="radiogroup"] label {padding:.6rem .75rem;border-radius:2px;width:100%}
 [data-testid="stSidebar"] [role="radiogroup"] label:hover {background:#e4e4e4}
 [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked){background:#d8d8d8;font-weight:700}
 [data-testid="stSidebar"] [role="radiogroup"] label>div:first-child {display:none}
 [data-testid="stSidebar"] [role="radiogroup"] label p {font-size:.95rem}
-[data-testid="stMetric"],[data-testid="stPlotlyChart"] {background:linear-gradient(173deg,#424242 0%,#131313 55%,#101010 100%);border:1px solid #202020;border-radius:6px;color:white;overflow:hidden}
+[data-testid="stMetric"],[data-testid="stPlotlyChart"] {background:#191919;border-radius:2px;color:white;overflow:hidden}
+[data-testid="stSidebar"],[data-testid="stMetric"],[data-testid="stPlotlyChart"],
+[data-testid="stDataFrame"],[data-baseweb="select"] > div,button {
+    box-shadow:none!important;
+    text-shadow:none!important;
+    transition:none!important;
+}
+button:focus-visible,[data-baseweb="select"]:focus-within {outline:2px solid #555;outline-offset:2px}
 [data-testid="stMetric"] {padding:.85rem 1.05rem}
 [data-testid="stMetric"] * {color:#fafafa!important}
 [data-testid="stMetricLabel"] p {font-size:.85rem}
@@ -34,14 +41,13 @@ PAGES = ["Race Predictor","Race Analysis","Season Analysis","Model Comparison",
          "Dataset Explorer","Model Insights","Error Analysis"]
 with st.sidebar:
     st.markdown('<div class="brand">F1CAST</div>', unsafe_allow_html=True)
-    st.caption("Machine Learning Lab")
     st.divider()
     page = st.radio("Navigation",PAGES,label_visibility="collapsed",key="page")
     st.divider()
     st.caption("Race archive  ·  2014–2026")
-    st.caption("Course study  ·  2014–2025")
+    st.caption("Model study  ·  2014–2025")
 st.markdown('<div class="bar"><span>Dashboard &nbsp; / &nbsp; '+page+
-            '</span><span>CS 245 &nbsp; · &nbsp; Formula 1</span></div>',unsafe_allow_html=True)
+            '</span><span>Formula 1</span></div>',unsafe_allow_html=True)
 st.title(page)
 if page in PAGES[3:]:
     {"Model Comparison":lab_views.compare,"Dataset Explorer":lab_views.explore,
