@@ -6,7 +6,7 @@ The video shows the code running in VS Code and the local Streamlit dashboard. T
 
 ## 00:00  F1CAST
 
-Can we predict the finishing order better than the starting grid? We also estimate each driver’s chance of failing to finish (DNF).
+Can we predict the Formula 1 finishing order better than the starting grid? We also estimate each driver’s chance of failing to finish (DNF).
 
 ## 00:08  Race data
 
@@ -26,19 +26,19 @@ We shift each driver’s results by one start before averaging the last five. A 
 
 ## 00:41  37 inputs
 
-Qualifying gaps capture speed that grid penalties can hide. We also include team reliability, circuit history and weather.
+Our 37 inputs include qualifying gaps, which can reveal speed hidden by grid penalties. We also include team reliability, circuit history and weather.
 
-## 00:49  Study design
+## 00:49  Two targets
 
-We train on 4,122 entries from 2014–2023. Every model faces the same test of 945 driver entries across 48 races in 2024 and 2025.
+The classifier learns who retired. The regressors predict either finishing position or the change from the grid, which we call Delta.
 
-## 00:59  Validation
+## 00:57  Validation
 
 We try two settings per model across four validation years. For each year, we fit the model using only earlier seasons.
 
-## 01:07  Two targets
+## 01:05  Study design
 
-The classifier learns who retired. The regressors predict either finishing position or the change from the grid, which we call Delta.
+We train on 4,122 entries from 2014–2023. Every model faces the same test of 945 driver entries across 48 races in 2024 and 2025.
 
 ## 01:15  Delta scoring
 
